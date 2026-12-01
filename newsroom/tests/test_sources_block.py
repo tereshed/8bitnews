@@ -1,3 +1,4 @@
+import json
 import sys
 from pathlib import Path
 
@@ -67,3 +68,63 @@ def test_a_name_that_already_says_it_gets_no_second_mark():
 
 def test_primary_domains_come_from_sources_yaml():
     assert {"boe.es", "lamoncloa.gob.es", "europa.eu"} <= sb.primary_domains(ES)
+
+
+def run(tmp_path, dossier, script=SCRIPT, *args):
+    (tmp_path / "d.json").write_text(dossier if isinstance(dossier, str) else json.dumps(dossier), encoding="utf-8")
+    (tmp_path / "s.json").write_text(json.dumps(script), encoding="utf-8")
+    return sb.main([str(tmp_path / "d.json"), "--script", str(tmp_path / "s.json"), *args])
+
+
+def test_unreadable_and_malformed_input_have_their_own_codes(tmp_path):
+    assert run(tmp_path, "{not json") == sb.UNREADABLE
+    assert run(tmp_path, {"channel_id": "8bitnews-es", "facts": "F1"}) == sb.NOT_A_DOSSIER
+    assert run(tmp_path, {"channel_id": "8bitnews-es", "facts": [], "local_groups": [{"representatives": {}}]}) \
+        == sb.NOT_A_DOSSIER
+    assert run(tmp_path, {"facts": []}) == sb.NOT_A_DOSSIER  # no channel_id and no --country
+    assert run(tmp_path, DOSSIER, ["S1"]) == sb.NOT_A_DOSSIER
+
+
+def test_a_bad_link_stops_the_list(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(sb.source_check, "check",
+                        lambda url: (False, "bad dead, no archive copy") if "efe.com" in url else (True, "ok"))
+    assert run(tmp_path, DOSSIER, SCRIPT, "--check") == sb.BAD_LINK
+    out, err = capsys.readouterr()
+    assert out == "" and "https://www.efe.com/b" in err
+
+
+def test_over_budget_falls_back_to_the_short_form_then_stops(tmp_path, capsys):
+    full = "\n".join(sb.build(DOSSIER, SCRIPT, ES))
+    short = "\n".join(sb.build(DOSSIER, SCRIPT, ES, short=True))
+    assert len(short.encode()) < len(full.encode())
+    assert run(tmp_path, DOSSIER, SCRIPT, "--budget", str(len(full.encode()))) == sb.OK
+    assert capsys.readouterr().out.strip() == full
+    assert run(tmp_path, DOSSIER, SCRIPT, "--budget", str(len(full.encode()) - 1)) == sb.OK
+    assert capsys.readouterr().out.strip() == short
+    assert "Un siglo" not in short and "• El País (de pago) (2 nov 2017) https://elpais.com/a.html?id=7" in short
+    assert run(tmp_path, DOSSIER, SCRIPT, "--budget", str(len(short.encode()) - 1)) == sb.OVER_BUDGET
+    assert capsys.readouterr().out == ""
+
+
+def test_angle_brackets_are_replaced_as_hub_does():
+    dossier = {"facts": [{"id": "F1", "sources": [src("https://a.example/x", "A <b>", "Title <i>", "2020-01-01")]}]}
+    assert sb.build(dossier, None, ES) == ["• A ‹b›: Title ‹i› (1 ene 2020) https://a.example/x"]
+
+
+def test_links_that_differ_only_by_tracking_are_one_line():
+    dossier = {"facts": [
+        {"id": "F1", "sources": [src("https://a.example/x?utm_source=t", "A", "T", "2020-01-01")]},
+        {"id": "F2", "sources": [src("https://a.example/x", "A", "T", "2020-01-01")]},
+    ]}
+    assert sb.build(dossier, None, ES) == ["• A: T (1 ene 2020) https://a.example/x"]
+
+
+def test_newest_first_by_the_instant_not_the_written_hour():
+    # 23:00 in New York is 04:00 UTC the next day: later than 02:00 UTC that day.
+    dossier = {"facts": [{"id": "F1", "sources": [
+        src("https://a.example/utc", "A", "", "2020-01-02T02:00:00Z"),
+        src("https://a.example/ny", "B", "", "2020-01-01T23:00:00-05:00"),
+        src("https://a.example/old", "C", "", "1917-11-02"),
+    ]}]}
+    assert [line.split()[-1] for line in sb.build(dossier, None, ES)] == [
+        "https://a.example/ny", "https://a.example/utc", "https://a.example/old"]
