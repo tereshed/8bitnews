@@ -1,5 +1,6 @@
-"""The script contract after the history-series change: news scripts keep their limits, an episode gets 600 s and
-48 scenes, and the committed contracts are exactly what newsroom/gen_contracts.py writes."""
+"""The script contract after the history-series change: a script without `series` (news) keeps 180 s and 14 scenes,
+an episode with `series` gets 600 s and 48, and the committed contracts are exactly what newsroom/gen_contracts.py
+writes."""
 import copy
 import importlib.util
 import json
@@ -35,14 +36,15 @@ def errors(script: dict) -> list[str]:
     return [e.message for e in VALIDATOR.iter_errors(script)]
 
 
-def scene_limit(script: dict) -> list[int]:
-    """The maxItems limits on `scenes` that the script breaks (the top one, or the one for news lengths)."""
+def broken(script: dict, keyword: str, path: str) -> list:
+    """The limits of `keyword` on `path` that the script breaks: the top one, or the news one when `series` is missing."""
     return sorted({e.validator_value for e in VALIDATOR.iter_errors(script)
-                   if e.validator == "maxItems" and list(e.path) == ["scenes"]})
+                   if e.validator == keyword and list(e.path) == [path]})
 
 
-def script_with(scenes: int, duration_s: int) -> dict:
-    """The demo news script stretched to `scenes` scenes: the first keeps the hook, the rest repeat a story scene."""
+def script_with(scenes: int, duration_s: int, episode: int | None = None) -> dict:
+    """The demo news script stretched to `scenes` scenes: the first keeps the hook, the rest repeat a story scene.
+    With `episode`, it is that episode of the Gaza series (`series`)."""
     script = copy.deepcopy(DEMO)
     body = [s for s in DEMO["scenes"] if "hook" not in s["blocks"]]
     out = [copy.deepcopy(DEMO["scenes"][0])]
@@ -54,6 +56,8 @@ def script_with(scenes: int, duration_s: int) -> dict:
     script["scenes"], script["duration_s"] = out, duration_s
     script["word_count"] = sum(s["word_count"] for s in out)
     script["cover"]["frame"] = "S2"
+    if episode is not None:
+        script["series"] = {"id": "gaza", "episode": episode}
     return script
 
 
@@ -78,25 +82,39 @@ def test_news_scripts_still_pass(path):
 
 
 def test_an_episode_of_600_s_and_48_scenes_passes():
-    assert errors(script_with(48, 600)) == []
+    assert errors(script_with(48, 600, episode=1)) == []
 
 
-def test_49_scenes_fail():
-    assert scene_limit(script_with(49, 600)) == [48]
+def test_an_episode_of_49_scenes_fails():
+    assert broken(script_with(49, 600, episode=1), "maxItems", "scenes") == [48]
 
 
-def test_over_600_s_fails():
-    assert errors(script_with(40, 601))
+def test_an_episode_over_600_s_fails():
+    assert broken(script_with(40, 601, episode=1), "maximum", "duration_s") == [600]
 
 
 @pytest.mark.parametrize("duration_s", [60, 180])
-def test_a_news_length_script_keeps_the_14_scene_limit(duration_s):
+def test_a_news_script_keeps_14_scenes_whatever_its_length(duration_s):
     assert errors(script_with(14, duration_s)) == []
-    assert scene_limit(script_with(15, duration_s)) == [14]
+    assert broken(script_with(15, duration_s), "maxItems", "scenes") == [14]
 
 
-def test_past_180_s_more_than_14_scenes_pass():
-    assert errors(script_with(15, 181)) == []
+def test_a_news_script_keeps_180_s():
+    assert broken(script_with(14, 181), "maximum", "duration_s") == [180]
+    assert broken(script_with(48, 600), "maxItems", "scenes") == [14]
+
+
+def test_series_needs_its_id_and_episode():
+    script = script_with(48, 600)
+    script["series"] = {"id": "gaza"}
+    assert errors(script)
+    script["series"] = {"id": "gaza", "episode": 0}
+    assert errors(script)
+
+
+def test_a_short_of_the_series_may_say_so():
+    """A Short promo carries `series` too; under 180 s and 14 scenes it is valid either way."""
+    assert errors(script_with(8, 58, episode=2)) == []
 
 
 def test_news_channels_keep_their_length():
