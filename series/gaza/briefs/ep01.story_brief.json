@@ -1,0 +1,207 @@
+{
+  "channel_id": "8bitnews-es",
+  "country": "ES",
+  "language": "es-ES",
+  "story": {
+    "title": "Gaza, historia de un conflicto",
+    "summary": "«Gaza, historia de un conflicto»: a chronological history series of 15 episodes on the conflict over Gaza, from late Ottoman Palestine to the courts and truces after 2023, told neutrally and by facts, with each side's view attributed (series/gaza/rules.md).",
+    "started_at": "1881-01-01",
+    "hub_story_id": null
+  },
+  "development": {
+    "summary": "Episode 1, «Orígenes: Palestina hasta 1914»: Late Ottoman Palestine, 1881-1914: who lived in the land and how many, the rise of political Zionism after the pogroms in the Russian Empire (Herzl, Basel 1897), the first two waves of Jewish immigration and land purchases, the first Arab opposition in the press; Gaza as a late Ottoman town.",
+    "reported_at": "1881-01-01T00:00:00Z",
+    "hub_development_id": null
+  },
+  "prior_coverage": [],
+  "why_now": "Episodio 1 de la serie Gaza, historia de un conflicto",
+  "seed_sources": [
+    {
+      "url": "https://www.palquest.org/en/highlight/31097/i-ottoman-rule",
+      "outlet": "Interactive Encyclopedia of the Palestine Question (palquest), Institute for Palestine Studies",
+      "published_at": "unknown",
+      "kind": "other",
+      "title": "I. Ottoman Rule"
+    },
+    {
+      "url": "https://www.palquest.org/en/highlight/294/demography-and-palestine-question-i",
+      "outlet": "Interactive Encyclopedia of the Palestine Question (palquest), Institute for Palestine Studies",
+      "published_at": "unknown",
+      "kind": "other",
+      "title": "Demography and the Palestine Question (I)"
+    },
+    {
+      "url": "https://www.palquest.org/en/highlight/33670/colonization-and-dispossession",
+      "outlet": "Interactive Encyclopedia of the Palestine Question (palquest), Institute for Palestine Studies",
+      "published_at": "unknown",
+      "kind": "other",
+      "title": "Colonization and Dispossession"
+    },
+    {
+      "url": "https://www.palquest.org/en/biography/6570/najib-nassar",
+      "outlet": "Interactive Encyclopedia of the Palestine Question (palquest), Institute for Palestine Studies",
+      "published_at": "unknown",
+      "kind": "other",
+      "title": "Najib Nassar"
+    },
+    {
+      "url": "https://www.palestine-studies.org/sites/default/files/jq-articles/Pages_from_JQ_72_-_Beska_0.pdf",
+      "outlet": "Jerusalem Quarterly 72 (Institute for Palestine Studies); author Emanuel Beška",
+      "published_at": "unknown",
+      "kind": "other",
+      "title": "Filastinʼs Changing Attitude toward Zionism before World War I"
+    },
+    {
+      "url": "https://www.jewishvirtuallibrary.org/the-first-aliyah-1882-1903",
+      "outlet": "Jewish Virtual Library (AICE)",
+      "published_at": "unknown",
+      "kind": "other",
+      "title": "Immigration to Israel: The First Aliyah"
+    },
+    {
+      "url": "https://www.jewishvirtuallibrary.org/the-second-aliyah-1904-1914",
+      "outlet": "Jewish Virtual Library (AICE)",
+      "published_at": "unknown",
+      "kind": "other",
+      "title": "Immigration to Israel: The Second Aliyah"
+    },
+    {
+      "url": "https://www.jewishvirtuallibrary.org/jewish-and-non-jewish-population-of-israel-palestine-1517-present",
+      "outlet": "Jewish Virtual Library (AICE)",
+      "published_at": "unknown",
+      "kind": "other",
+      "title": "Jewish & Non-Jewish Population of Israel/Palestine (1517 - Present)"
+    },
+    {
+      "url": "https://www.jewishvirtuallibrary.org/first-zionist-congress-and-basel-program-1897",
+      "outlet": "Jewish Virtual Library (AICE)",
+      "published_at": "unknown",
+      "kind": "other",
+      "title": "Zionist Congress: First Zionist Congress & Basel Program"
+    },
+    {
+      "url": "https://www.jewishvirtuallibrary.org/quot-the-jewish-state-quot-theodor-herzl",
+      "outlet": "Jewish Virtual Library (AICE)",
+      "published_at": "unknown",
+      "kind": "primary",
+      "title": "Texts Concerning Zionism: \"The Jewish State\""
+    },
+    {
+      "url": "https://www.jewishvirtuallibrary.org/pogroms",
+      "outlet": "Jewish Virtual Library (AICE)",
+      "published_at": "unknown",
+      "kind": "other",
+      "title": "Modern Jewish History: Pogroms"
+    },
+    {
+      "url": "https://www.jewishvirtuallibrary.org/hibbat-zion",
+      "outlet": "Jewish Virtual Library (AICE)",
+      "published_at": "unknown",
+      "kind": "other",
+      "title": "Zionism: Hibbat Zion"
+    },
+    {
+      "url": "https://www.jewishvirtuallibrary.org/gaza",
+      "outlet": "Jewish Virtual Library (AICE) - Encyclopaedia Judaica text",
+      "published_at": "unknown",
+      "kind": "other",
+      "title": "Gaza"
+    },
+    {
+      "url": "https://www.jewishvirtuallibrary.org/palestine-during-world-war-i",
+      "outlet": "Jewish Virtual Library (AICE)",
+      "published_at": "unknown",
+      "kind": "other",
+      "title": "Pre-State Israel: Palestine During World War I"
+    },
+    {
+      "url": "https://www.gov.il/en/departments/general/declaration-of-establishment-state-of-israel",
+      "outlet": "Israel Ministry of Foreign Affairs (gov.il)",
+      "published_at": "unknown",
+      "kind": "primary",
+      "title": "The Declaration of the Establishment of the State of Israel"
+    },
+    {
+      "url": "https://www.jewishvirtuallibrary.org/the-declaration-of-the-establishment-of-the-state-of-israel",
+      "outlet": "Jewish Virtual Library (AICE)",
+      "published_at": "unknown",
+      "kind": "primary",
+      "title": "The Declaration of the Establishment of the State of Israel"
+    },
+    {
+      "url": "https://nli.org.il/en/discover/israel/zionism/zionism-history/first-aliyah",
+      "outlet": "National Library of Israel",
+      "published_at": "unknown",
+      "kind": "other",
+      "title": "The First Aliyah"
+    },
+    {
+      "url": "https://www.britannica.com/topic/Zionism",
+      "outlet": "Encyclopaedia Britannica",
+      "published_at": "unknown",
+      "kind": "other",
+      "title": "Zionism | Definition, History, Movement, & Ideology | Britannica"
+    },
+    {
+      "url": "https://www.britannica.com/topic/Basel-Program",
+      "outlet": "Encyclopaedia Britannica",
+      "published_at": "unknown",
+      "kind": "other",
+      "title": "Basel Program | Zionism | Britannica"
+    },
+    {
+      "url": "https://www.britannica.com/place/Palestine/The-Crusades",
+      "outlet": "Encyclopaedia Britannica",
+      "published_at": "unknown",
+      "kind": "other",
+      "title": "Palestine - Crusades, Holy Land, Conflict | Britannica"
+    },
+    {
+      "url": "https://www.britannica.com/topic/aliyah",
+      "outlet": "Encyclopaedia Britannica",
+      "published_at": "unknown",
+      "kind": "other",
+      "title": "Aliyah | Torah Reading, Synagogue, Israel, Immigration, Meaning, Hebrew Bible, & Zionism | Britannica"
+    },
+    {
+      "url": "https://www.britannica.com/topic/pogrom",
+      "outlet": "Encyclopaedia Britannica",
+      "published_at": "unknown",
+      "kind": "other",
+      "title": "Pogrom | Meaning, Definition, & History | Britannica"
+    },
+    {
+      "url": "https://www.cambridge.org/core/books/late-ottoman-gaza/DABC8147451B185F4F3D3456FCA1F26D",
+      "outlet": "Cambridge University Press (Y. Ben-Bassat & J. Buessow, 2024)",
+      "published_at": "unknown",
+      "kind": "other",
+      "title": "Late Ottoman Gaza"
+    },
+    {
+      "url": "https://www.ruhr-uni-bochum.de/islamwiss/forschung/gaza",
+      "outlet": "Ruhr-Universität Bochum, Institute for Arabic and Islamic Studies",
+      "published_at": "unknown",
+      "kind": "other",
+      "title": "Gaza during the Late Ottoman Period"
+    },
+    {
+      "url": "https://uni-tuebingen.de/en/forschung/forschungsinfrastruktur/digital-humanities-center/projekte/gaza-during-the-late-ottoman-period",
+      "outlet": "University of Tübingen, Digital Humanities Center",
+      "published_at": "unknown",
+      "kind": "other",
+      "title": "Gaza during the Late Ottoman Period"
+    },
+    {
+      "url": "https://unispal.un.org/pdfs/6EB54A389E2DA6C6852560DE0070E392.pdf",
+      "outlet": "ONU (UNISPAL), documento A/43/827",
+      "published_at": "unknown",
+      "kind": "primary",
+      "title": "Letter dated 18 November 1988 from the Permanent Representative of Jordan (A/43/827-S/20278), annex III: Declaration of Independence"
+    }
+  ],
+  "variant": {
+    "experiment_id": null,
+    "arm_id": "series-gaza",
+    "params": {}
+  }
+}
