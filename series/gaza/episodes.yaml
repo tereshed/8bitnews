@@ -1,0 +1,1089 @@
+# План серии «Gaza, historia de un conflicto» (8BitNewsES). Правила — series/gaza/rules.md.
+# 15 эпизодов по 6–8 минут, в каждом 2–3 спорных события (contested), бесспорный фон — одной фразой (background).
+# Перегруженные эпизоды дизайна v4 (2, 4, 8, 9, 11) разбиты: design_episode — номер эпизода в дизайне.
+# Поля эпизода:
+#   epoch.from  — начало эпохи; это development.reported_at в story_brief (rules.md, «Поля контрактов»);
+#   comments    — "on" | "off": комментарии под эпизодом и всеми его Shorts (решение владельца 01.12.2026, policy.md);
+#                 в кавычках, иначе YAML прочтёт on/off как true/false;
+#   first_side  — чья позиция звучит первой в главе 1 (israeli | palestinian); главы дальше чередуют;
+#   visual_set  — набор картинок эпохи для `visual` (по-английски); track — трек эпохи из music/catalog.yaml (null —
+#                 не выбран: эмбиент-треков в каталоге пока нет, эпизод выходит без музыки);
+#   published   — {date, youtube_id} после выхода (upload-checklist.md, шаг 4).
+# Брифы с источниками — только у эпизодов пилота. Источники проверены newsroom/tools/source_check.py (как hub)
+# и прочитаны 01.12.2026: `check` — вывод инструмента (`archived` — проходит только копией в Wayback), `confirmed_by` —
+# дословный фрагмент страницы (или её проверенной копии), который подтверждает claims. В брифе только прошедшие ссылки.
+
+series: gaza
+title: "Gaza, historia de un conflicto"
+channel_id: 8bitnews-es
+rules: series/gaza/rules.md
+studio_channels_dir: series/gaza/channels
+pilot: [1, 2]
+narrator: null  # один рассказчик на всю серию: id ведущего из studio/channels/8bitnews-es/anchors, выбрать на пилоте
+pronunciations:
+  # Кандидаты: проверить на слух в первой сборке, проверенные — `checked: true`. Остальные имена — по норме прессы.
+  - { text: Balfour, say: Bálfur, checked: false }
+  - { text: McMahon, say: Mac Májon, checked: false }
+  - { text: Herzl, say: Jérzel, checked: false }
+  - { text: Sykes, say: Sáiks, checked: false }
+  - { text: Picot, say: Picó, checked: false }
+  - { text: Hussein, say: Huséin, checked: false }
+
+episodes:
+  - n: 1
+    title: "Orígenes: Palestina hasta 1914"
+    design_episode: 1
+    epoch: { from: "1881-01-01", to: "1914-07-28" }
+    comments: "on"
+    first_side: palestinian
+    contested:
+      - "Кто жил на этой земле: население поздней османской Палестины — арабское большинство (мусульмане и христиане) и еврейское меньшинство; оценки численности расходятся"
+      - "Сионизм на фоне погромов: погромы 1881–1882 годов в Российской империи, «Der Judenstaat» Герцля (1896), Базельский конгресс и программа (1897); для сионистов — национальное возвращение, для палестинцев — начало колонизации"
+      - "Первые алии (1882–1903, 1904–1914) и покупки земли: спор о вытеснении арабских арендаторов-феллахов; первая арабская оппозиция в прессе (газеты al-Karmil, 1908, и Filastin, 1911)"
+    background: "Газа — древний торговый город на пути из Египта в Сирию; в конце османской эпохи — центр округа, в котором жила и небольшая еврейская община."
+    visual_set: "Late Ottoman Palestine: stone villages on hills, olive and citrus groves, a harbour with sailing ships, Gaza's old town among palms and sand dunes; warm ochre and olive palette, daylight"
+    track: null
+    shorts:
+      - "Тизер: холодное начало — кто жил в Палестине в 1880-х"
+      - "Отрывок: глава о первых алиях и первой арабской оппозиции"
+    brief:
+      development: 'Late Ottoman Palestine, 1881-1914: who lived in the land and how many, the rise of political Zionism after
+        the pogroms in the Russian Empire (Herzl, Basel 1897), the first two waves of Jewish immigration and land purchases, the
+        first Arab opposition in the press; Gaza as a late Ottoman town.'
+      claims:
+        1a: 'Население поздней османской Палестины: арабское большинство (мусульмане и христиане), еврейское меньшинство; оценки
+          около 1880 и 1914 годов'
+        1b: 'Политический сионизм на фоне погромов 1881-1882 годов: «Der Judenstaat» (1896), Базельский конгресс и программа (1897)'
+        1c: Первая (1882-1903) и вторая (1904-1914) алии, покупки земли и спор о вытеснении арендаторов
+        1d: 'Первая арабская оппозиция сионизму до 1914 года: газеты al-Karmil (1908) и Filastin (1911)'
+        1e: Газа — торговый город поздней османской эпохи; небольшая еврейская община
+        1f: 'Точка отсчёта каждой стороны: историческая связь и возвращение — непрерывное арабское присутствие и колонизация'
+      chapters:
+      - title: 'Capítulo uno. 1881: quién vivía en Palestina'
+        claims:
+        - 1a
+        - 1e
+        - 1f
+        events:
+        - Палестина — часть Османской империи; округа Иерусалима, Наблуса и Акко
+        - 'Население около 1880 года и в 1914 году: арабское большинство, еврейское меньшинство — по разным оценкам'
+        - Газа — город на пути из Египта в Сирию; османская перепись 1905 года даёт сведения о более чем 3 000 домохозяйств и
+          20 000 жителей города (проект Тюбингенского университета)
+        key_questions:
+        - Сколько людей жило и кто они — и почему оценки расходятся?
+        - С какого момента каждая сторона начинает эту историю?
+        sides:
+          israeli: Связь еврейского народа с землёй и возвращение в «древнюю родину» (декларация независимости Израиля, JVL)
+          palestinian: Непрерывная арабская жизнь на земле; сионизм — приход извне и колонизация (palquest)
+        disputed:
+        - point: Численность населения
+          wording: 'Диапазон с источником и годом: «Según los registros otomanos de 1878, …; en 1914, según la Enciclopedia Británica,
+            unas seiscientas noventa mil personas, de ellas unas ochenta y cinco mil judías; otras fuentes dan entre sesenta mil
+            y noventa y cuatro mil.» Ключевое число — дважды.'
+        - point: Лозунг «una tierra sin pueblo para un pueblo sin tierra»
+          wording: 'Не звучит ни как факт, ни как слово канала: источников о нём в брифе нет.'
+        - point: Упадок Газы в XIX веке
+          wording: 'JVL (Encyclopaedia Judaica) пишет об упадке, исследование Cambridge 2024 года — о Газе как узле торговли:
+            «Hay dos lecturas: …»'
+        gaza: 'Газа — не на краю истории: город торговли ячменём и караванов; еврейские купцы жили в нём (JVL «Gaza»).'
+      - title: 'Capítulo dos. 1897: el sionismo, entre pogromos y Basilea'
+        claims:
+        - 1b
+        - 1f
+        events:
+        - Погромы в Российской империи после убийства Александра II (1881-1882)
+        - Ховевей Цион (1880-е), «Der Judenstaat» Теодора Герцля (1896)
+        - Первый сионистский конгресс в Базеле (29.08.1897) и Базельская программа
+        key_questions:
+        - Почему национальное движение евреев возникло именно тогда?
+        - Что Базельская программа обещала и кому?
+        sides:
+          israeli: Национальное движение еврейского народа и ответ на преследования
+          palestinian: Европейский колониальный проект на земле, где жили другие
+        disputed:
+        - point: Что такое сионизм
+          wording: «Para el movimiento sionista y para Israel, fue el movimiento nacional del pueblo judío; para los historiadores
+            palestinos, el comienzo de una colonización.» Порядок сторон — по first_side главы.
+        - point: Формулировка Базельской программы
+          wording: 'Пересказ с атрибуцией: у Britannica — «un hogar en Palestina garantizado por el derecho público», у JVL —
+            «en Eretz Israel». Своего перевода в кавычки не ставим.'
+        gaza: 'Газу движение почти не затронуло: одной фразой.'
+      - title: 'Capítulo tres. 1908: tierras, moshavot y la primera oposición árabe'
+        claims:
+        - 1c
+        - 1d
+        events:
+        - 'Первая алия (1882-1903): по разным источникам 25-35 тысяч человек, почти половина уехала'
+        - 'Вторая алия (1904-1914): 35-40 тысяч, почти половина уехала'
+        - Покупки земли и выселение арендаторов (по palquest)
+        - 'После 1908 года — арабская пресса: al-Karmil в Хайфе (1908), Filastin в Яффе (1911)'
+        key_questions:
+        - Кто продавал землю и что стало с теми, кто на ней работал?
+        - Когда и как арабы Палестины начали возражать?
+        sides:
+          israeli: Сельскохозяйственные поселения (мошавы) и возрождение иврита; трудности и арабское противодействие (JVL, Национальная
+            библиотека Израиля)
+          palestinian: Выселение арендаторов и «сионистская угроза» в арабской прессе (palquest, Jerusalem Quarterly)
+        disputed:
+        - point: Выселение арендаторов
+          wording: 'Уровень 2, с атрибуцией в начале фразы: «Según los historiadores palestinos, …». Источника израильской стороны
+            об этом в брифе нет — Research ищет его (open_questions).'
+        - point: Размер алий
+          wording: 'Диапазон: «entre veinticinco y treinta y cinco mil personas»; что почти половина уехала, говорят и JVL, и
+            Britannica.'
+        gaza: Новые поселения возникают далеко от Газы; одной фразой, если источник найдётся, иначе не говорим.
+      open_questions:
+      - 'Источник израильской стороны о покупках земли и судьбе арендаторов (1c): в проверенных ссылках его нет'
+      - 'Петиции в Стамбул против иммиграции (1d): документа не нашли; ближайшее — суд над редактором al-Karmil (1910, palquest)'
+      - 'Real Instituto Elcano и CIDOB об этом периоде ничего не дали: испаноязычных источников в эпизоде нет'
+      sources_checked:
+        date: '2026-12-01'
+        checked: 41
+        passed: 25
+      sources:
+      - url: https://www.palquest.org/en/highlight/31097/i-ottoman-rule
+        outlet: Interactive Encyclopedia of the Palestine Question (palquest), Institute for Palestine Studies
+        title: I. Ottoman Rule
+        side: palestinian
+        kind: perspective
+        claims:
+        - 1a
+        - 1b
+        - 1c
+        - 1d
+        - 1f
+        check: archived https://web.archive.org/web/20261009111029/https://www.palquest.org/en/highlight/31097/i-ottoman-rule
+        confirmed_by: 'According to Ottoman records, the population of these three districts in 1878 was 462,465: 403,795 Muslims,
+          43,659 Christians, and 15,011 Jews.'
+        numbers: '1878 (Ottoman records, sanjaqs of Jerusalem, Nablus, Acre): 462,465 = 403,795 Muslims + 43,659 Christians +
+          15,011 Jews (excludes ~10,000 foreign-citizen Jews, several thousand Bedouin); first Zionist colony 1878, first wave
+          1882; 1914: ~60,000 Jews, ~30 Zionist colonies'
+        note: 'Palestinian narrative: Zionism framed as colonization exploiting the capitulations ''despite local opposition'';
+          also covers Der Judenstaat, Basel 1897, JNF 1901, post-1908 Palestinian press.'
+      - url: https://www.palquest.org/en/highlight/294/demography-and-palestine-question-i
+        outlet: Interactive Encyclopedia of the Palestine Question (palquest), Institute for Palestine Studies
+        title: Demography and the Palestine Question (I)
+        side: palestinian
+        kind: perspective
+        claims:
+        - 1a
+        check: archived https://web.archive.org/web/20261010062528/https://www.palquest.org/en/highlight/294/demography-and-palestine-question-i
+        confirmed_by: Palestine was home to 60,000 Jews, of which 39,000 had Ottoman citizenship, compared to more than 700,000
+          Ottomans who were Muslim or Christian
+        numbers: '1852: ~13,000 Jews (~4%); start of WWI (1914): 60,000 Jews (39,000 Ottoman citizens) vs >700,000 Muslim or Christian
+          Ottomans'
+      - url: https://www.palquest.org/en/highlight/33670/colonization-and-dispossession
+        outlet: Interactive Encyclopedia of the Palestine Question (palquest), Institute for Palestine Studies
+        title: Colonization and Dispossession
+        side: palestinian
+        kind: perspective
+        claims:
+        - 1c
+        - 1d
+        - 1f
+        check: archived https://web.archive.org/web/20260707100442/https://www.palquest.org/en/highlight/33670/colonization-and-dispossession
+        confirmed_by: land purchases by Zionist settlers had resulted in evictions of Palestinian tenant farmers under the auspices
+          of the slogan
+        note: States the Palestinian framing (colonization, 'Zionism threatened the existence of Palestine itself'); cites Yitzhak
+          Epstein (1907) on evictions; names al-Karmel (1908) and Filastin (1911).
+      - url: https://www.palquest.org/en/biography/6570/najib-nassar
+        outlet: Interactive Encyclopedia of the Palestine Question (palquest), Institute for Palestine Studies
+        title: Najib Nassar
+        side: palestinian
+        kind: perspective
+        claims:
+        - 1d
+        check: archived https://web.archive.org/web/20260521064100/https://www.palquest.org/en/biography/6570/najib-nassar
+        confirmed_by: Nassar persisted in calling attention to the Zionist menace that threatened the country.
+        note: 'Also: Ottoman authorities closed al-Karmel for two months in June 1909; 1910 trial ordered by the Ministry of Justice
+          in Istanbul; 1911 booklet on Zionism.'
+      - url: https://www.palestine-studies.org/sites/default/files/jq-articles/Pages_from_JQ_72_-_Beska_0.pdf
+        outlet: Jerusalem Quarterly 72 (Institute for Palestine Studies); author Emanuel Beška
+        title: Filastinʼs Changing Attitude toward Zionism before World War I
+        side: palestinian
+        kind: reference
+        claims:
+        - 1d
+        - 1c
+        check: archived https://web.archive.org/web/20240412121403/https://www.palestine-studies.org/sites/default/files/jq-articles/Pages_from_JQ_72_-_Beska_0.pdf
+        confirmed_by: Arab responses to Zionist colonization became more vocal only after 1908, when periodical publications were
+          established
+        numbers: by 1914 ~450 km2 of land purchased, almost fifty settlements; more than thirty Arabic periodicals founded 1908-1914;
+          Filastin published from 1911 in Jaffa
+        note: PDF of an academic journal article (IPS journal, Slovak author); the abstract says Filastin moved from cautious
+          neutrality to 'unequivocally anti-Zionist' by 1914.
+      - url: https://www.jewishvirtuallibrary.org/the-first-aliyah-1882-1903
+        outlet: Jewish Virtual Library (AICE)
+        title: 'Immigration to Israel: The First Aliyah'
+        side: israeli
+        kind: reference
+        claims:
+        - 1b
+        - 1c
+        check: ok
+        confirmed_by: The First Aliyah followed pogroms in Russia in 1881-1882.
+        numbers: nearly 35,000 (1882-1903); almost half left within several years; ~15,000 founded new rural settlements
+        note: Mentions 'Arab opposition' among settlers' difficulties.
+      - url: https://www.jewishvirtuallibrary.org/the-second-aliyah-1904-1914
+        outlet: Jewish Virtual Library (AICE)
+        title: 'Immigration to Israel: The Second Aliyah'
+        side: israeli
+        kind: reference
+        claims:
+        - 1c
+        check: ok
+        confirmed_by: 40,000 Jews immigrated during this period, but absorption difficulties and the absence of a stable economic
+          base caused nearly half of them to leave
+        numbers: 40,000 (1904-1914); nearly half left
+      - url: https://www.jewishvirtuallibrary.org/jewish-and-non-jewish-population-of-israel-palestine-1517-present
+        outlet: Jewish Virtual Library (AICE)
+        title: Jewish & Non-Jewish Population of Israel/Palestine (1517 - Present)
+        side: israeli
+        kind: reference
+        claims:
+        - 1a
+        check: ok
+        confirmed_by: 1882 24,000 276,000 300,000 8.0%
+        numbers: 'table (year / Jews / non-Jews / total / % Jewish): 1882 24,000 / 276,000 / 300,000 / 8.0%; 1914 94,000 / 595,000
+          / 689,000 / 13.6%; 1918 60,000 / 600,000 / 660,000 / 9.1%'
+        note: Fragments are table rows (cell texts in order). Page cites Rabinovich & Reinharz (2008) and Israel CBS.
+      - url: https://www.jewishvirtuallibrary.org/first-zionist-congress-and-basel-program-1897
+        outlet: Jewish Virtual Library (AICE)
+        title: 'Zionist Congress: First Zionist Congress & Basel Program'
+        side: israeli
+        kind: reference
+        claims:
+        - 1b
+        check: ok
+        confirmed_by: The Congress took place in the concert hall of the Basel Municipal Casino on August 29, 1897.
+        numbers: about 200 participants from seventeen countries
+        note: 'fragment_2 contains an invisible soft hyphen (U+00AD) between ''Eretz'' and ''Israel'', exactly as on the page.
+          Compare Britannica''s wording: ''a home in Palestine secured by public law''.'
+      - url: https://www.jewishvirtuallibrary.org/quot-the-jewish-state-quot-theodor-herzl
+        outlet: Jewish Virtual Library (AICE)
+        title: 'Texts Concerning Zionism: "The Jewish State"'
+        side: israeli
+        kind: primary
+        claims:
+        - 1b
+        - 1f
+        check: ok
+        confirmed_by: Palestine is our ever-memorable historic home.
+        note: Full English text of Herzl's Der Judenstaat (1896); page heading dates it 1896.
+      - url: https://www.jewishvirtuallibrary.org/pogroms
+        outlet: Jewish Virtual Library (AICE)
+        title: 'Modern Jewish History: Pogroms'
+        side: israeli
+        kind: reference
+        claims:
+        - 1b
+        check: ok
+        confirmed_by: One reaction to the pogroms was the birth of a nationalist and Zionist movement among the Jews of Russia
+      - url: https://www.jewishvirtuallibrary.org/hibbat-zion
+        outlet: Jewish Virtual Library (AICE)
+        title: 'Zionism: Hibbat Zion'
+        side: israeli
+        kind: reference
+        claims:
+        - 1b
+        check: ok
+        confirmed_by: Hibbat Zion was a pre-Zionist movement, beginning in the 1880s, advocating revival of Jewish life in the
+          Land.
+      - url: https://www.jewishvirtuallibrary.org/gaza
+        outlet: Jewish Virtual Library (AICE) - Encyclopaedia Judaica text
+        title: Gaza
+        side: israeli
+        kind: reference
+        claims:
+        - 1e
+        check: ok
+        confirmed_by: The Jews concentrated there were mainly barley merchants; they bartered with the Bedouins for barley which
+          they exported to the beer breweries in Europe.
+        note: Also says the city 'declined' in the 19th century (the Cambridge monograph below disputes the 'decline' view) and
+          gives the ancient caravan-trade role.
+      - url: https://www.jewishvirtuallibrary.org/palestine-during-world-war-i
+        outlet: Jewish Virtual Library (AICE)
+        title: 'Pre-State Israel: Palestine During World War I'
+        side: israeli
+        kind: reference
+        claims:
+        - 1a
+        check: ok
+        confirmed_by: in 1914 they comprised only 12 percent of the total population of Palestine
+        numbers: Jews = 12% of Palestine's population in 1914
+      - url: https://www.gov.il/en/departments/general/declaration-of-establishment-state-of-israel
+        outlet: Israel Ministry of Foreign Affairs (gov.il)
+        title: The Declaration of the Establishment of the State of Israel
+        side: israeli
+        kind: primary
+        claims:
+        - 1f
+        - 1b
+        check: archived https://web.archive.org/web/20240409234252/https://www.gov.il/en/departments/general/declaration-of-establishment-state-of-israel
+        confirmed_by: Impelled by this historic and traditional attachment, Jews strove in every successive generation to re-establish
+          themselves in their ancient homeland.
+        note: Israeli founding narrative (birthplace of the Jewish people, return). Live gov.il page is bot-protected; passes
+          only via the 2024 Wayback copy.
+      - url: https://www.jewishvirtuallibrary.org/the-declaration-of-the-establishment-of-the-state-of-israel
+        outlet: Jewish Virtual Library (AICE)
+        title: The Declaration of the Establishment of the State of Israel
+        side: israeli
+        kind: primary
+        claims:
+        - 1f
+        check: ok
+        confirmed_by: ERETZ-ISRAEL (the Land of Israel) was the birthplace of the Jewish people.
+        note: Live copy of the same text as the gov.il page (backup if the archive copy is ever refused).
+      - url: https://nli.org.il/en/discover/israel/zionism/zionism-history/first-aliyah
+        outlet: National Library of Israel
+        title: The First Aliyah
+        side: israeli
+        kind: perspective
+        claims:
+        - 1c
+        - 1f
+        check: archived https://web.archive.org/web/20261124234751/https://www.nli.org.il/en/discover/israel/zionism/zionism-history/first-aliyah
+        confirmed_by: about 30,000 young people left their homes in Europe and Yemen and made their way to the Land of Israel
+        numbers: about 30,000 immigrants; 32 colonies and farms (1882-1904)
+        note: Not on the whitelist; Israel's national library, added as an Israeli-narrative source ('make the desert bloom').
+      - url: https://www.britannica.com/topic/Zionism
+        outlet: Encyclopaedia Britannica
+        title: Zionism | Definition, History, Movement, & Ideology | Britannica
+        side: neutral
+        kind: reference
+        claims:
+        - 1b
+        - 1a
+        check: archived https://web.archive.org/web/20261129113709/https://www.britannica.com/topic/Zionism
+        confirmed_by: Zionism strives to create for the Jewish people a home in Palestine secured by public law.
+        numbers: '1914: about 90,000 Jews; 13,000 settlers in 43 agricultural settlements'
+        note: 'Also: Hovevei Zion formed ''in reaction to tsarist pogroms''; Herzl convened the first Zionist Congress at Basel
+          in 1897.'
+      - url: https://www.britannica.com/topic/Basel-Program
+        outlet: Encyclopaedia Britannica
+        title: Basel Program | Zionism | Britannica
+        side: neutral
+        kind: reference
+        claims:
+        - 1b
+        check: archived https://web.archive.org/web/20261029203143/https://www.britannica.com/topic/Basel-Program
+        confirmed_by: The Basel Program refers to the declaration of principles adopted by the First Zionist Congress in Basel,
+          Switzerland, in 1897.
+        note: Short 'Quick Summary' topic page by Britannica's Information Architects; it paraphrases the goal as a 'publicly
+          guaranteed homeland'. Prefer the Zionism article for the wording.
+      - url: https://www.britannica.com/place/Palestine/The-Crusades
+        outlet: Encyclopaedia Britannica
+        title: Palestine - Crusades, Holy Land, Conflict | Britannica
+        side: neutral
+        kind: reference
+        claims:
+        - 1a
+        - 1b
+        - 1c
+        - 1d
+        check: archived https://web.archive.org/web/20261111203545/https://www.britannica.com/place/Palestine/The-Crusades
+        confirmed_by: The population of Palestine, predominantly agricultural, was about 690,000 in 1914 (535,000 Muslims; 70,000
+          Christians, most of whom were Arabs; and 85,000 Jews).
+        numbers: '1914: ~690,000 = 535,000 Muslims + 70,000 Christians + 85,000 Jews; Zionist colonies 19 (1900) -> 47 (1918)'
+        note: 'This URL is the page of the Britannica ''Palestine'' article that holds the Ottoman and ''From 1900 to 1948'' sections
+          (authors incl. Rashid Khalidi). Also: Herzl''s Der Judenstaat 1896; Arabs ''sought an end to Jewish immigration and
+          to land purchases by Zionists''.'
+      - url: https://www.britannica.com/topic/aliyah
+        outlet: Encyclopaedia Britannica
+        title: Aliyah | Torah Reading, Synagogue, Israel, Immigration, Meaning, Hebrew Bible, & Zionism | Britannica
+        side: neutral
+        kind: reference
+        claims:
+        - 1c
+        check: archived https://web.archive.org/web/20261017025923/https://www.britannica.com/topic/aliyah
+        confirmed_by: 25–35,000* agriculture-focused, religious and traditional, revival of the Hebrew language
+        numbers: 'First Aliyah 1882-1903: 25-35,000; Second Aliyah 1904-14: 35-40,000 (table; * ~20,000 of each wave later left)'
+        note: Fragments are cells of the 'Five waves of aliyah' table. First check run returned live 'ok', the second 'archived'
+          (Britannica's live status is unstable for the bot).
+      - url: https://www.britannica.com/topic/pogrom
+        outlet: Encyclopaedia Britannica
+        title: Pogrom | Meaning, Definition, & History | Britannica
+        side: neutral
+        kind: reference
+        claims:
+        - 1b
+        check: archived https://web.archive.org/web/20261110203440/https://www.britannica.com/topic/pogrom
+        confirmed_by: The first extensive pogroms followed the assassination of Tsar Alexander II in 1881.
+      - url: https://www.cambridge.org/core/books/late-ottoman-gaza/DABC8147451B185F4F3D3456FCA1F26D
+        outlet: Cambridge University Press (Y. Ben-Bassat & J. Buessow, 2024)
+        title: Late Ottoman Gaza
+        side: neutral
+        kind: reference
+        claims:
+        - 1e
+        check: ok
+        confirmed_by: the city was an important hub for people, goods, and ideas in the Eastern Mediterranean from Antiquity until
+          the twentieth century
+        note: 'Not on the whitelist: academic monograph landing page, used because no whitelisted page covers late-Ottoman Gaza
+          as a city.'
+      - url: https://www.ruhr-uni-bochum.de/islamwiss/forschung/gaza
+        outlet: Ruhr-Universität Bochum, Institute for Arabic and Islamic Studies
+        title: Gaza during the Late Ottoman Period
+        side: neutral
+        kind: reference
+        claims:
+        - 1e
+        check: ok
+        confirmed_by: as a crossroads of trans-regional flows of goods, people and ideas
+        note: 'Not on the whitelist: joint research project of Bochum, University of Haifa and Al-Aqsa University (Gaza) scholars.'
+      - url: https://uni-tuebingen.de/en/forschung/forschungsinfrastruktur/digital-humanities-center/projekte/gaza-during-the-late-ottoman-period
+        outlet: University of Tübingen, Digital Humanities Center
+        title: Gaza during the Late Ottoman Period
+        side: neutral
+        kind: reference
+        claims:
+        - 1e
+        check: ok
+        confirmed_by: the census alone provides us with details on more than 3,000 households and 20,000 individuals in Gaza city
+        numbers: 'Ottoman census of 1905: >3,000 households, 20,000 individuals in Gaza city'
+        note: 'Not on the whitelist: university research project page (same Gaza project).'
+    published: null
+
+  - n: 2
+    title: "1915–1922: promesas cruzadas y el Mandato británico"
+    design_episode: 2
+    epoch: { from: "1915-01-01", to: "1922-07-24" }
+    comments: "on"
+    first_side: israeli
+    contested:
+      - "Переписка Хусейна — Мак-Магона (1915–1916): обещание арабской независимости; входила ли в него Палестина — британская и арабская трактовки"
+      - "Декларация Бальфура (2.11.1917): «национальный очаг для еврейского народа» и оговорка о правах «нееврейских общин»; международное признание для сионистов, обещание чужой земли для палестинских арабов"
+      - "Мандат Лиги Наций (утверждён 24.07.1922) включил декларацию: правовая основа еврейского национального очага или нарушение права большинства на самоопределение; Белая книга 1922 года и отказ палестинских арабских конгрессов"
+    background: "Соглашение Сайкса — Пико (1916) делило регион на зоны влияния; в 1917 году британские войска после трёх сражений взяли Газу."
+    visual_set: "First World War and early Mandate: a desert front with empty trenches and tents, camel convoys far away, a colonial office with a desk and sealed envelopes without writing, a harbour with steamships; khaki and dusty-blue palette"
+    track: null
+    shorts:
+      - "Тизер: декларация Бальфура — короткое письмо, которое стороны читают по-разному"
+      - "Отрывок: три сражения за Газу в 1917 году"
+    brief:
+      development: '1915-1922: the Hussein-McMahon correspondence and the dispute over whether Palestine was excluded, the Sykes-Picot
+        Agreement, the Balfour Declaration, the three battles of Gaza in 1917, and the League of Nations Mandate for Palestine
+        (approved 24 July 1922) with the Churchill White Paper and the Palestine Arab Congresses'' rejection.'
+      claims:
+        2a: Переписка Хусейна — Мак-Магона (1915-1916, письмо 24.10.1915) и спор, входила ли Палестина в обещанную арабскую область
+        2b: 'Соглашение Сайкса — Пико (май 1916): «коричневая зона» с международным управлением'
+        2c: 'Декларация Бальфура (2.11.1917): национальный очаг для еврейского народа и оговорка о правах нееврейских общин'
+        2d: Три сражения за Газу в 1917 году; британские войска взяли Газу 7.11.1917
+        2e: Мандат Лиги Наций (утверждён 24.07.1922, в силе с 29.09.1923) включил декларацию; Белая книга 1922 года
+        2f: Отказ палестинских арабских конгрессов от декларации и мандата; мандат как международное признание для сионистов
+      chapters:
+      - title: 'Capítulo uno. 1915: cartas entre La Meca y El Cairo'
+        claims:
+        - 2a
+        - 2b
+        events:
+        - Переписка шарифа Мекки Хусейна и британского верховного комиссара в Египте Мак-Магона (июль 1915 — март 1916)
+        - 'Письмо от 24.10.1915: оговорка о землях «к западу от округов Дамаска, Хомса, Хамы и Алеппо»'
+        - 'Соглашение Сайкса — Пико (май 1916): Палестина — зона международного управления'
+        key_questions:
+        - Что именно обещал Мак-Магон и что исключил?
+        - Как одно и то же письмо читают британская и арабская стороны?
+        sides:
+          british: Палестина не входила в обещание (британская делегация комитета 1939 года, Cmd. 5974)
+          palestinian: Палестина входила в обещанную область независимости (арабская делегация 1939 года; palquest)
+          israeli: 'В переписке сионистское движение не участвовало: в главе спорят Британия и арабские лидеры; JVL публикует
+            переписку и доклад 1939 года целиком'
+        disputed:
+        - point: Входила ли Палестина в обещание
+          wording: «Gran Bretaña sostuvo después que Palestina quedaba fuera de esa promesa; los representantes árabes, que estaba
+            dentro.» Что заключил комитет 1939 года — только по тексту доклада в досье (Cmd. 5974).
+        gaza: Газа — фронт между британской армией в Египте и османской в Палестине.
+      - title: 'Capítulo dos. 1917: la Declaración Balfour y las batallas de Gaza'
+        claims:
+        - 2c
+        - 2d
+        events:
+        - 'Первое сражение за Газу (26.03.1917) и второе (апрель 1917): британские поражения'
+        - Третье сражение (с 27 или 31.10.1917, Беэр-Шева) — британцы берут разрушенную и опустевшую Газу 7.11.1917
+        - 'Декларация Бальфура (2.11.1917): письмо министра иностранных дел Бальфура лорду Ротшильду'
+        key_questions:
+        - Что обещала декларация и что оговорила?
+        - Почему одна страница стала точкой отсчёта для обеих сторон?
+        sides:
+          israeli: Первое признание великой державой права еврейского народа на национальный очаг (декларация независимости Израиля,
+            JVL)
+          palestinian: Обещание чужой земли без согласия её жителей, почти 90% которых были арабами (palquest)
+        disputed:
+        - point: Смысл декларации
+          wording: 'Пересказ, без своего перевода в кавычках: «El Gobierno británico decía ver con buenos ojos un hogar nacional
+            para el pueblo judío en Palestina, sin perjudicar los derechos civiles y religiosos de las comunidades no judías.»
+            Затем стороны с атрибуцией.'
+        - point: Даты второго сражения
+          wording: 'Источники расходятся (17 или 19 апреля): «en abril de 1917».'
+        gaza: 'Газа — поле боя: к ноябрю 1917 года город разрушен и пуст (CWGC); жителей выселили — проверить источником перед
+          тем, как говорить.'
+      - title: 'Capítulo tres. 1922: el Mandato británico'
+        claims:
+        - 2e
+        - 2f
+        events:
+        - Палестинские арабские конгрессы (с 1919 года) требуют отказаться от декларации
+        - Беспорядки в Иерусалиме в апреле 1920 года — мост к эпизоду 3, одной фразой
+        - 'Белая книга Черчилля (июнь 1922): не «целиком еврейская Палестина»'
+        - Палата лордов 21.06.1922 голосует против мандата в нынешнем виде; Совет Лиги Наций утверждает мандат 24.07.1922 (в силе
+          с 29.09.1923)
+        key_questions:
+        - Что мандат взял из декларации Бальфура?
+        - Почему арабские конгрессы его отвергли, а сионистское движение считало признанием?
+        sides:
+          israeli: Мандат дал международное признание исторической связи еврейского народа с Палестиной (текст мандата; декларация
+            независимости Израиля)
+          palestinian: Мандат отнял у арабского большинства право решать (palquest)
+          other: Британский парламент разделился (Hansard, 21.06.1922)
+        disputed:
+        - point: Законность мандата
+          wording: «Para Israel, el Mandato dio validez internacional al hogar nacional judío; para los palestinos, negó a la
+            mayoría árabe el derecho a decidir.»
+        - point: Апрель 1920 года
+          wording: Город — Иерусалим (Britannica, JVL; у palquest «Яффа», цифры совпадают с Иерусалимом); погибших евреев 5 или
+            6 — «cinco o seis».
+        gaza: Газа — центр округа при британском управлении; одной фразой.
+      open_questions:
+      - 'history.state.gov о декларации Бальфура больше не открывается (404, без архива): брать Avalon, Britannica, JVL'
+      - Выселение жителей Газы в 1917 году — подтвердить источником, иначе не говорить
+      sources_checked:
+        date: '2026-12-01'
+        checked: 40
+        passed: 30
+      sources:
+      - url: https://avalon.law.yale.edu/20th_century/balfour.asp
+        outlet: Avalon Project, Yale Law School
+        title: 'The Avalon Project : Balfour Declaration November 2, 1917'
+        side: neutral
+        kind: primary
+        claims:
+        - 2c
+        check: ok
+        confirmed_by: view with favour the establishment in Palestine of a national home for the Jewish people
+      - url: https://avalon.law.yale.edu/20th_century/sykes.asp
+        outlet: Avalon Project, Yale Law School
+        title: 'The Avalon Project : The Sykes-Picot Agreement : 1916'
+        side: neutral
+        kind: primary
+        claims:
+        - 2b
+        check: ok
+        confirmed_by: That in the brown area there shall be established an international administration
+        note: The Avalon page gives the text but not the May 1916 date; JVL and Britannica give the date.
+      - url: https://avalon.law.yale.edu/20th_century/palmanda.asp
+        outlet: Avalon Project, Yale Law School
+        title: 'The Avalon Project : The Palestine Mandate'
+        side: neutral
+        kind: primary
+        claims:
+        - 2e
+        check: ok
+        confirmed_by: recognition has thereby been given to the historical connection of the Jewish people with Palestine
+      - url: https://avalon.law.yale.edu/20th_century/brwh1922.asp
+        outlet: Avalon Project, Yale Law School
+        title: 'The Avalon Project : British White Paper of June 1922'
+        side: neutral
+        kind: primary
+        claims:
+        - 2e
+        check: ok
+        confirmed_by: Unauthorized statements have been made to the effect that the purpose in view is to create a wholly Jewish
+          Palestine.
+        note: Churchill White Paper (1922).
+      - url: https://www.un.org/unispal/document/auto-insert-199699/
+        outlet: United Nations, UNISPAL (UK Cmd. 5974, 1939)
+        title: McMahon-Husain correspondence - Report of Arab-UK committee - UK documentation Cmd. 5974/Non-UN document (excerpts)
+          - Question of Palestine
+        side: neutral
+        kind: primary
+        claims:
+        - 2a
+        check: ok
+        confirmed_by: was to exclude what is now called Palestine from the area in which Great Britain was to recognise and support
+          the independence of the Arabs
+        note: '1939 committee report: fragment = UK delegation''s position; fragment_2 = Arab delegation''s position. Quotes McMahon''s
+          letter of 24 October 1915.'
+      - url: https://www.un.org/unispal/document/auto-insert-201057/
+        outlet: United Nations, UNISPAL (League of Nations C.529.M.314.1922.VI)
+        title: Mandate for Palestine - League of Nations - Question of Palestine
+        side: neutral
+        kind: primary
+        claims:
+        - 2e
+        check: ok
+        confirmed_by: the Mandatory should be responsible for putting into effect the declaration originally made on November
+          2nd, 1917
+      - url: https://www.un.org/unispal/history2/origins-and-evolution-of-the-palestine-problem/part-i-1917-1947/
+        outlet: United Nations, UNISPAL - 'The Origins and Evolution of the Palestine Problem' (study prepared for the CEIRPP)
+        title: Part I (1917-1947) - Question of Palestine
+        side: neutral
+        kind: reference
+        claims:
+        - 2b
+        - 2e
+        - 2f
+        check: ok
+        confirmed_by: Palestine, which had under the Sykes-Picot plan been destined for international administration, in the end
+          passed by mutual consent into British tutelage
+        note: UN document, but written for the Committee on the Exercise of the Inalienable Rights of the Palestinian People;
+          its commentary follows the Arab legal case (e.g. calls the Mandate 'a perversion of its raison d'etre'). Use for dates
+          and quoted documents; attribute opinions.
+      - url: https://www.un.org/unispal/es/history/
+        outlet: Naciones Unidas, UNISPAL (en español)
+        title: Historia de la Cuestión de Palestina - La cuestión de Palestina
+        side: neutral
+        kind: reference
+        claims:
+        - 2e
+        - 2c
+        check: ok
+        confirmed_by: Palestina fue uno de los antiguos territorios otomanos que la Sociedad de las Naciones puso bajo administración
+          británica en 1922.
+        note: Spanish-language UN page; its sentence 'el Mandato Británico incorporó en 1917 la Declaración de Balfour' is loosely
+          worded - quote the 1922 sentence, not that one.
+      - url: https://www.awm.gov.au/collection/E84346
+        outlet: Australian War Memorial
+        title: Battles of Gaza | Australian War Memorial
+        side: neutral
+        kind: reference
+        claims:
+        - 2d
+        check: ok
+        confirmed_by: The first battle of Gaza took place on 26 March 1917.
+        numbers: '1st: 26 Mar 1917; 2nd: from 17 Apr 1917 (3 days); Beersheba fell 31 Oct 1917; Gaza fell 7 Nov 1917'
+      - url: https://www.awmlondon.gov.au/battles/gaza
+        outlet: AWM London (Australian Department of Veterans' Affairs)
+        title: 'Gaza: The Turkish Stronghold in Palestine'
+        side: neutral
+        kind: reference
+        claims:
+        - 2d
+        check: ok
+        confirmed_by: The first and second battles for Gaza (fought on 26 March and 19 April) proved costly defeats for the British
+          forces
+        numbers: '1st: 26 Mar; 2nd: 19 Apr (dated by the main assault, unlike AWM''s 17 Apr); Beersheba 31 Oct 1917; Gaza fell
+          7 Nov 1917'
+      - url: https://www.cwgc.org/find-a-cemetery/cemetery/71701/gaza-war-cemetery/
+        outlet: Commonwealth War Graves Commission
+        title: Gaza War Cemetery
+        side: neutral
+        kind: reference
+        claims:
+        - 2d
+        check: archived https://web.archive.org/web/20190511145733/https://www.cwgc.org/find-a-cemetery/cemetery/71701/gaza-war-cemetery/
+        confirmed_by: the Third Battle of Gaza, begun on 27 October, ended with the capture of the ruined and deserted city on
+          7 November 1917
+        numbers: 2nd battle 17-19 April; 3rd battle 27 Oct - 7 Nov 1917
+        note: Live page is bot-protected; the only archive copy is from 2019 (the browser page title reads just 'Cemetery').
+      - url: https://ww1.nam.ac.uk/timeline/first-battle-gaza/
+        outlet: National Army Museum, London
+        title: First Battle of Gaza - National Army Museum, London
+        side: neutral
+        kind: reference
+        claims:
+        - 2d
+        check: ok
+        confirmed_by: British and Australian troops are defeated by the Ottomans at the First Battle of Gaza in Palestine.
+        numbers: 26 March 1917
+      - url: https://nzhistory.govt.nz/war/palestine-campaign/first-battle-of-gaza
+        outlet: NZHistory (NZ Ministry for Culture and Heritage)
+        title: First Battle of Gaza | NZ History
+        side: neutral
+        kind: reference
+        claims:
+        - 2d
+        check: archived https://web.archive.org/web/20261102110732/https://nzhistory.govt.nz/war/palestine-campaign/first-battle-of-gaza
+        confirmed_by: thought that the Egyptian Expeditionary Force (EEF) could capture Gaza in March 1917
+        note: 'Not on the whitelist: New Zealand government history site; optional extra for 2d.'
+      - url: https://api.parliament.uk/historic-hansard/lords/1922/jun/21/palestine-mandate
+        outlet: UK Parliament - Hansard (HL Deb 21 June 1922 vol 50 cc994-1033)
+        title: PALESTINE MANDATE. (Hansard, 21 June 1922)
+        side: neutral
+        kind: primary
+        claims:
+        - 2e
+        - 2a
+        - 2f
+        check: ok
+        confirmed_by: That the Mandate for Palestine in its present form is inacceptable to this House, because it directly violates
+          the pledges made by His Majesty's Government
+        note: House of Lords passed Lord Islington's motion a month before the League approved the Mandate; the motion cites the
+          'Declaration of October, 1915' (McMahon). Balfour's maiden Lords speech is in the same debate.
+      - url: https://www.britannica.com/event/Balfour-Declaration
+        outlet: Encyclopaedia Britannica
+        title: Balfour Declaration | Palestine, Rothschild, History, Significance, & Impact | Britannica
+        side: neutral
+        kind: reference
+        claims:
+        - 2c
+        - 2e
+        check: archived https://web.archive.org/web/20261112185802/https://www.britannica.com/event/Balfour-Declaration
+        confirmed_by: included in the British mandate over Palestine, formally approved by the newly created League of Nations
+          on July 24, 1922
+      - url: https://www.britannica.com/event/Sykes-Picot-Agreement
+        outlet: Encyclopaedia Britannica
+        title: Sykes-Picot Agreement | Map, History, & Facts | Britannica
+        side: neutral
+        kind: reference
+        claims:
+        - 2b
+        check: archived https://web.archive.org/web/20261105111819/https://www.britannica.com/event/Sykes-Picot-Agreement
+        confirmed_by: (6) Palestine, because of the holy places, should be under an international regime
+        numbers: 'Date: May 1916 (Quick Facts)'
+      - url: https://www.britannica.com/topic/Husayn-McMahon-correspondence
+        outlet: Encyclopaedia Britannica
+        title: Hussein-McMahon correspondence | Palestine, History, Significance, & Map | Britannica
+        side: neutral
+        kind: reference
+        claims:
+        - 2a
+        check: archived https://web.archive.org/web/20260921170447/https://www.britannica.com/topic/Husayn-McMahon-correspondence
+        confirmed_by: particularly as it related to Palestine, which the British claimed was included in the land to be set aside
+          for the French
+      - url: https://www.britannica.com/place/Palestine/World-War-I-and-after
+        outlet: Encyclopaedia Britannica
+        title: Palestine - British Mandate, Zionism, Conflict | Britannica
+        side: neutral
+        kind: reference
+        claims:
+        - 2a
+        - 2b
+        - 2c
+        - 2d
+        - 2f
+        check: archived https://web.archive.org/web/20261114091054/https://www.britannica.com/place/Palestine/World-War-I-and-after
+        confirmed_by: Palestinian Arabs, however, believed that Great Britain had promised them independence in the Hussein-McMahon
+          correspondence
+        note: 'Also: ''Major battles took place at Gaza before Jerusalem was captured ... in December 1917''; first Palestinian
+          Arab conference Feb 1919; Haifa congress Dec 1920 founded the Arab Executive.'
+      - url: https://www.jewishvirtuallibrary.org/text-of-the-balfour-declaration
+        outlet: Jewish Virtual Library (AICE)
+        title: 'Balfour Declaration: Text of the Declaration'
+        side: israeli
+        kind: primary
+        claims:
+        - 2c
+        check: ok
+        confirmed_by: His Majesty's Government view with favour the establishment in Palestine of a national home for the Jewish
+          people
+      - url: https://www.jewishvirtuallibrary.org/the-hussein-mcmahon-correspondence-july-1915-august-1916
+        outlet: Jewish Virtual Library (AICE)
+        title: 'Pre-State Israel: The Hussein-McMahon Correspondence'
+        side: israeli
+        kind: primary
+        claims:
+        - 2a
+        check: ok
+        confirmed_by: portions of Syria lying to the west of the districts of Damascus, Homs, Hama and Aleppo cannot be said to
+          be purely Arab
+        note: All ten letters (letter No. 4 = 24 Oct 1915). The exclusion clause in the fragment is the text both sides interpret.
+      - url: https://www.jewishvirtuallibrary.org/committee-report-on-the-hussein-mcmahon-correspondence-march-1939
+        outlet: Jewish Virtual Library (AICE)
+        title: 'Pre-State Israel: Committee Report on the Hussein-McMahon Correspondence'
+        side: israeli
+        kind: primary
+        claims:
+        - 2a
+        check: ok
+        confirmed_by: was to exclude what is now called Palestine from the area in which Great Britain was to recognise and support
+          the independence of the Arabs
+        note: Same Cmd. 5974 report as the UNISPAL copy; useful to show both sides host the same document.
+      - url: https://www.jewishvirtuallibrary.org/the-sykes-picot-agreement-1916
+        outlet: Jewish Virtual Library (AICE)
+        title: 'Pre-State Israel: The Sykes-Picot Agreement'
+        side: israeli
+        kind: reference
+        claims:
+        - 2b
+        check: ok
+        confirmed_by: extending southwards toward the line running approximately from Gaza to the Dead Sea, was to be under international
+          administration
+        numbers: Grey-Cambon letters 15-16 May 1916; notes exchanged 26 April and 23 May 1916
+      - url: https://www.jewishvirtuallibrary.org/palestine-during-world-war-i
+        outlet: Jewish Virtual Library (AICE)
+        title: 'Pre-State Israel: Palestine During World War I'
+        side: israeli
+        kind: reference
+        claims:
+        - 2a
+        - 2e
+        check: ok
+        confirmed_by: Arab spokesmen since then have usually maintained that Palestine was within the pledged area of independence
+        numbers: Mandate approved 24 July 1922; in force 29 September 1923
+      - url: https://www.jewishvirtuallibrary.org/arab-riots-of-the-1920-s
+        outlet: Jewish Virtual Library (AICE) (article by Jacqueline Shields)
+        title: Arab Riots of the 1920’s
+        side: israeli
+        kind: perspective
+        claims:
+        - 2f
+        check: ok
+        confirmed_by: The first large Arab riots began in Jerusalem on April 4, 1920
+        numbers: 'April 1920: 6 Jews killed, ~200 injured (Jerusalem)'
+        note: Partisan wording (e.g. 'to terrorize Jews'); quote facts, attribute framing.
+      - url: https://www.jewishvirtuallibrary.org/the-palestine-arab-congress
+        outlet: Jewish Virtual Library (AICE)
+        title: The Palestine Arab Congress
+        side: israeli
+        kind: reference
+        claims:
+        - 2f
+        check: ok
+        confirmed_by: A cable was sent to the Paris Peace Conference, demanding a renunciation of the Balfour Declaration
+        numbers: 1st congress 27 Jan - 10 Feb 1919, 27 delegates; seven congresses 1919-1928
+      - url: https://www.gov.il/en/departments/general/declaration-of-establishment-state-of-israel
+        outlet: Israel Ministry of Foreign Affairs (gov.il)
+        title: The Declaration of the Establishment of the State of Israel
+        side: israeli
+        kind: primary
+        claims:
+        - 2f
+        check: archived https://web.archive.org/web/20240409234252/https://www.gov.il/en/departments/general/declaration-of-establishment-state-of-israel
+        confirmed_by: This right was recognized in the Balfour Declaration of the 2nd November, 1917, and re-affirmed in the Mandate
+          of the League of Nations
+        note: Israeli view of the Mandate as international recognition ('gave international sanction to the historic connection').
+          Live gov.il is bot-protected; passes via the 2024 Wayback copy; the same text is live on JVL.
+      - url: https://www.palquest.org/en/highlight/157/balfour-declaration-2-november-1917
+        outlet: Interactive Encyclopedia of the Palestine Question (palquest), Institute for Palestine Studies
+        title: Balfour Declaration, 2 November 1917
+        side: palestinian
+        kind: perspective
+        claims:
+        - 2c
+        - 2e
+        - 2f
+        check: archived https://web.archive.org/web/20261005145353/https://www.palquest.org/en/highlight/157/balfour-declaration-2-november-1917
+        confirmed_by: the Mandate for Palestine, approved by the Council of the League of Nations on 24 July 1922, comprised a
+          preamble and twenty-eight articles
+        numbers: Arabs = almost 90 percent of the population per the British census of 1922
+      - url: https://www.palquest.org/en/highlight/31103/ii-british-occupation-and-early-mandate
+        outlet: Interactive Encyclopedia of the Palestine Question (palquest), Institute for Palestine Studies
+        title: II. British Occupation and Early Mandate
+        side: palestinian
+        kind: perspective
+        claims:
+        - 2f
+        - 2e
+        check: archived https://web.archive.org/web/20260902213435/https://www.palquest.org/en/highlight/31103/ii-british-occupation-and-early-mandate
+        confirmed_by: had indeed recorded Palestinians’ support for Arab independence and their overwhelming concerns about Britain’s
+          support for Zionism
+        numbers: 'April 1920: five Jews killed, two hundred wounded; four Palestinians killed, twenty-one injured'
+        note: Places the April 1920 clashes in Jaffa; Britannica and JVL put them in Jerusalem (Nebi Musa) - the casualty figures
+          match the Jerusalem riots, so 'Jaffa' looks like an error on palquest. Do not use it for the location.
+      - url: https://www.palquest.org/en/highlight/33483/palestinian-national-movement-and-jewish-question-i
+        outlet: Interactive Encyclopedia of the Palestine Question (palquest), Institute for Palestine Studies
+        title: The Palestinian National Movement and the Jewish Question (I)
+        side: palestinian
+        kind: perspective
+        claims:
+        - 2f
+        check: archived https://web.archive.org/web/20260521080005/https://www.palquest.org/en/highlight/33483/palestinian-national-movement-and-jewish-question-i
+        confirmed_by: Throughout the British Mandate period, the Palestinian national movement firmly rejected the Balfour Declaration
+          and called for an end to Jewish immigration to Palestine
+      - url: https://www.palquest.org/en/historictext/30186/london-round-table-conference-mcmahon-husain-correspondence
+        outlet: Interactive Encyclopedia of the Palestine Question (palquest), Institute for Palestine Studies
+        title: London Round Table Conference on McMahon-Husain Correspondence
+        side: palestinian
+        kind: primary
+        claims:
+        - 2a
+        check: archived https://web.archive.org/web/20260521064254/https://www.palquest.org/en/historictext/30186/london-round-table-conference-mcmahon-husain-correspondence
+        confirmed_by: makes it impossible for anyone to contend that Palestine was excluded from the area which Sir Henry McMahon
+          had accepted
+        note: palquest's copy of the 1939 Cmd. 5974 committee report (same text as the UNISPAL and JVL copies).
+    published: null
+
+  - n: 3
+    title: "1920–1939: disturbios, revuelta y el primer plan de partición"
+    design_episode: 2
+    epoch: { from: "1920-04-04", to: "1939-05-17" }
+    comments: "on"
+    first_side: palestinian
+    contested:
+      - "Беспорядки 1920 (Иерусалим), 1921 (Яффа) и 1929 годов (Иерусалим, Хеврон, Цфат): жертвы с обеих сторон и выводы британских комиссий (Хейкрафта, 1921; Шоу, 1930); еврейская община Газы уходит в 1929 году"
+      - "Арабское восстание 1936–1939 годов и его подавление британцами: национальное восстание для палестинцев, волна насилия для еврейской общины и мандатных властей; числа жертв по источникам"
+      - "План Пиля (1937) — первый план раздела: кто принял его с оговорками и кто отверг; Белая книга 1939 года ограничивает еврейскую иммиграцию на фоне преследований в Европе"
+    background: "При мандате еврейское население Палестины растёт за счёт новых волн иммиграции."
+    visual_set: "Mandate years: whitewashed towns, orange groves with wooden crates, a narrow-gauge railway, a shuttered market street empty during curfew; sepia and muted red palette, late-afternoon light"
+    track: null
+    published: null
+
+  - n: 4
+    title: "1939–1949: la partición y la guerra de 1948"
+    design_episode: 3
+    epoch: { from: "1947-11-29", to: "1949-07-20" }
+    comments: "off"
+    first_side: israeli
+    contested:
+      - "Резолюция 181 (29.11.1947): Еврейское агентство приняло план раздела, Арабский высший комитет и арабские государства отвергли — и почему"
+      - "Война 1948 года в две фазы (с ноября 1947 и с 15 мая 1948): Война за независимость для Израиля, Накба для палестинцев; исход палестинцев — диапазон чисел по источникам и спор о причинах; события без суда (Дейр-Ясин) — по документам"
+      - "Резолюция 194 (11.12.1948, п. 11 о возвращении беженцев) и перемирие Египта и Израиля (24.02.1949): рождение «полосы Газа», куда пришли беженцы"
+    background: "Холокост и сотни тысяч еврейских беженцев в Европе — контекст, в котором ООН обсуждала раздел."
+    visual_set: "1947–1949: an empty assembly hall with rows of seats, a road with carts seen from far away, tents on winter sand near the sea; grey-blue palette, overcast light"
+    track: null
+    published: null
+
+  - n: 5
+    title: "1949–1956: Gaza bajo administración egipcia"
+    design_episode: 4
+    epoch: { from: "1949-02-24", to: "1956-10-28" }
+    comments: "on"
+    first_side: palestinian
+    contested:
+      - "Египет управляет Газой без аннексии; «Правительство всей Палестины» (1948) и БАПОР (с 1950 года): кто отвечает за беженцев и их будущее"
+      - "Рейды федаинов из Газы и израильские рейды (налёт на Газу 28.02.1955): кто начинал и сколько погибло — по докладам ООН и версиям сторон"
+      - "Исход евреев из арабских стран (1948 — 1950-е годы): числа и спор о причинах; связь с палестинским беженским вопросом — позиции сторон"
+    background: "Газа становится одной из самых густонаселённых территорий региона: большинство жителей — беженцы."
+    visual_set: "1950s Gaza: a refugee camp of small concrete houses in rows, a UN school building, a water queue seen from afar, dunes by the sea; pale yellow and teal palette"
+    track: null
+    published: null
+
+  - n: 6
+    title: "1956–1967: Suez y la guerra de los Seis Días"
+    design_episode: 4
+    epoch: { from: "1956-10-29", to: "1967-11-22" }
+    comments: "on"
+    first_side: israeli
+    contested:
+      - "Суэцкая война 1956 года и израильское управление Газой (ноябрь 1956 — март 1957); гибель гражданских в Хан-Юнисе и Рафахе — по докладу директора БАПОР в ООН и по версии Израиля"
+      - "Шестидневная война (5–10.06.1967): причины — спор (закрытие Тиранского пролива и войска в Синае или превентивный удар); Израиль берёт Газу"
+      - "Резолюция 242 (22.11.1967) и спор об артикле («territories» / «los territorios»); Хартумская резолюция арабских государств (01.09.1967)"
+    background: "В 1964 году создана Организация освобождения Палестины; в Газе в 1957–1967 годах стоят силы ООН."
+    visual_set: "1956–1967: armoured columns far on the desert horizon without fire, an empty conference table, Sinai mountains, Gaza beach at dusk; ochre and steel palette"
+    track: null
+    published: null
+
+  - n: 7
+    title: "1967–1987: ocupación, asentamientos y paz con Egipto"
+    design_episode: 5
+    epoch: { from: "1967-06-10", to: "1987-12-08" }
+    comments: "on"
+    first_side: palestinian
+    contested:
+      - "Военное управление Газой: работа в Израиле, лагеря беженцев, вооружённые группы и их подавление в начале 1970-х годов — по документам"
+      - "Поселения Гуш-Катифа (с 1970-х годов): законность — позиция ООН (резолюция 446, 1979) и позиция Израиля"
+      - "Кэмп-Дэвид (1978) и мирный договор Египта и Израиля (1979): Синай возвращается Египту, Газа — нет; переговоры об автономии ничего не дали"
+    background: "Территории, занятые в 1967 году, остаются под военным управлением Израиля."
+    visual_set: "1967–1987: a checkpoint barrier with nobody at it, greenhouses and red-roofed houses behind a fence, crowded camp alleys without faces, the Sinai coast; olive drab and terracotta palette"
+    track: null
+    published: null
+
+  - n: 8
+    title: "1987–1993: la primera intifada, Hamás y la Conferencia de Madrid"
+    design_episode: 6
+    epoch: { from: "1987-12-08", to: "1993-09-12" }
+    comments: "on"
+    first_side: israeli
+    contested:
+      - "Первая интифада начинается в Джабалии (декабрь 1987): с чего началась (версии сторон), жертвы обеих сторон по B'Tselem и правительству Израиля"
+      - "Появление ХАМАС и его устав 1988 года (Avalon) — что в нём; декларация ООП в Алжире (15.11.1988) и признание резолюции 242"
+      - "Мадридская мирная конференция (30.10.1991) — испанская нить: кто участвовал и на каких условиях"
+    background: "Испания и Израиль установили дипломатические отношения в январе 1986 года."
+    visual_set: "1987–1993: a narrow camp alley with stones on the ground and nobody in it, shuttered shops, an empty modern conference hall in Madrid; dusk orange and grey palette"
+    track: null
+    published: null
+
+  - n: 9
+    title: "1993–2000: Oslo y sus enemigos"
+    design_episode: 7
+    epoch: { from: "1993-09-13", to: "2000-07-25" }
+    comments: "on"
+    first_side: palestinian
+    contested:
+      - "Соглашения Осло (13.09.1993), соглашение Газа — Иерихон (04.05.1994), возвращение Арафата в Газу (01.07.1994): что передали Палестинской администрации и что отложили"
+      - "Противники соглашений с обеих сторон: atentado в Хевроне (25.02.1994; исполнитель без имени: не осуждён, погиб на месте — по комиссии Шамгара), atentados ХАМАС и Исламского джихада 1994–1996 годов (организации взяли ответственность), убийство Рабина (04.11.1995; убийца осуждён — по имени)"
+      - "Кэмп-Дэвид 2000 (11–25.07.2000): почему не договорились — версии сторон и американских участников"
+    background: "В Газе открываются аэропорт и новые учреждения Палестинской администрации."
+    visual_set: "1993–2000: a signing table with pens and no people, a small airport terminal by the sea, a Gaza street with new buildings; bright blue and white palette"
+    track: null
+    published: null
+
+  - n: 10
+    title: "2000–2005: segunda intifada y retirada de Gaza"
+    design_episode: 8
+    epoch: { from: "2000-09-28", to: "2005-09-12" }
+    comments: "on"
+    first_side: israeli
+    contested:
+      - "Вторая интифада: начало (визит Шарона на Храмовую гору / Эспланаду мечетей 28.09.2000) и спор о причинах — выводы комиссии Митчелла (2001); жертвы обеих сторон по B'Tselem и правительству Израиля"
+      - "Ракеты из Газы (с 2001 года) и операции армии Израиля в Газе (2004): числа OCHA и B'Tselem, позиция армии"
+      - "Уход Израиля из Газы (август–сентябрь 2005): что вывели и что осталось под контролем Израиля; спор о статусе"
+    background: "Ясир Арафат умер 11.11.2004."
+    visual_set: "2000–2005: a walled checkpoint, an empty bus stop with candles, rubble without people, houses being emptied with moving trucks; dark grey and brick palette"
+    track: null
+    published: null
+
+  - n: 11
+    title: "2006–2007: elecciones, Shalit y la toma de Gaza"
+    design_episode: 8
+    epoch: { from: "2006-01-25", to: "2007-06-15" }
+    comments: "on"
+    first_side: palestinian
+    contested:
+      - "Выборы в Палестинский законодательный совет (25.01.2006): победа ХАМАС; условия «квартета» и прекращение помощи"
+      - "Захват Гилада Шалита (25.06.2006; группы, включая ХАМАС, взяли ответственность) и израильская операция в Газе"
+      - "Бои ХАМАС и ФАТХ и захват ХАМАС власти в Газе (июнь 2007): версии сторон о том, кто начал"
+    background: "В феврале 2007 года в Мекке ХАМАС и ФАТХ договорились о правительстве единства."
+    visual_set: "2006–2007: ballot boxes in an empty classroom, an empty border crossing, a government building at night; muted green and dark-blue palette"
+    track: null
+    published: null
+
+  - n: 12
+    title: "2007–2014: restricciones y tres guerras"
+    design_episode: 9
+    epoch: { from: "2007-06-15", to: "2014-08-26" }
+    comments: "off"
+    first_side: israeli
+    contested:
+      - "Ограничения Израиля и Египта с 2007 года: обоснование Израиля, позиция Египта, позиция ООН («bloqueo» — с атрибуцией)"
+      - "Война 2008–2009 годов (27.12.2008 — 18.01.2009): жертвы по данным сторон и B'Tselem; доклад миссии ООН (2009) и ответ Израиля"
+      - "Война 2014 года (08.07 — 26.08.2014): цифры OCHA и армии Израиля, туннели; доклад комиссии ООН (2015)"
+    background: "В ноябре 2012 года была восьмидневная война."
+    visual_set: "2007–2014: a closed crossing gate with a queue of trucks, fishing boats in a small harbour, damaged buildings without people; night blue and amber palette"
+    track: null
+    published: null
+
+  - n: 13
+    title: "2018–2023: Marcha del Retorno y los años antes del 7 de octubre"
+    design_episode: 9
+    epoch: { from: "2018-03-30", to: "2023-05-13" }
+    comments: "off"
+    first_side: palestinian
+    contested:
+      - "«Gran Marcha del Retorno» (с 30.03.2018): жертвы, выводы комиссии ООН (2019) и позиция Израиля"
+      - "Май 2021 года (10–21.05.2021): Шейх-Джаррах и Храмовая гора / Эспланада мечетей как фон, ракеты и удары; цифры сторон"
+      - "Август 2022 и май 2023 года: столкновения Израиля с Исламским джихадом; участвовал ли ХАМАС — по источникам"
+    background: "2015–2017 годы — без большой войны, ограничения сохраняются."
+    visual_set: "2018–2023: a border fence with smoke far away and nobody close, a city at night with the power out, an empty hospital corridor; desaturated purple and grey palette"
+    track: null
+    published: null
+
+  - n: 14
+    title: "El 7 de octubre de 2023 y la guerra"
+    design_episode: 10
+    epoch: { from: "2023-10-07", to: null }  # до дня ресёрча: свежие цифры — по новостным правилам (rules.md, «Источники»)
+    comments: "off"
+    first_side: israeli
+    contested:
+      - "Нападение ХАМАС 7 октября: погибшие и заложники по данным Израиля; доклады ООН о сексуальном насилии — с атрибуцией"
+      - "Наступление Израиля в Газе: погибшие — обе цифры с источником и датой (Минздрав Газы «controlado por Hamás», армия Израиля), спор о методике подсчёта (The Lancet)"
+      - "Гуманитарный кризис: доступ помощи, голод по оценкам IPC и позиция Израиля"
+    background: "Нападение и война начались в субботу, 7 октября 2023 года."
+    visual_set: "Since October 2023: candles, an empty field with abandoned tents at dawn, a house with closed shutters, ruined streets without people, aid trucks at a crossing; black, grey and pale gold palette"
+    track: null
+    published: null
+
+  - n: 15
+    title: "Tribunales, treguas y España: de 2024 a hoy"
+    design_episode: 11
+    epoch: { from: "2023-12-29", to: null }  # до дня выхода: положение «сейчас» — обычный новостной ресёрч
+    comments: "off"
+    first_side: palestinian
+    contested:
+      - "Международный суд ООН: иск ЮАР (29.12.2023), временные меры (26.01.2024 — с призывом освободить заложников; 28.03.2024; 24.05.2024), вступление Испании (28.06.2024), консультативное заключение (19.07.2024); чего суд не решал. МУС не берём"
+      - "Перемирия ноября 2023, января 2025 и октября 2025 года: что в них было и что исполнено — по официальным текстам и ООН"
+      - "Испания: признание Палестины (28.05.2024, решение Совета министров), голосования в Конгрессе и позиции партий по их актам"
+    background: "Положение на день выхода — одной-двумя фразами по свежим источникам с датой."
+    visual_set: "Courts and truces: the Peace Palace in The Hague as a building, an empty courtroom, a long negotiating table, the Spanish Congress building; navy and parchment palette"
+    track: null
+    published: null
