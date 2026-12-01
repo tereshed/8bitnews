@@ -295,9 +295,10 @@ def test_only_a_scene_with_a_flag_hears_about_flags():
     that named none (S3), and QA and Legal read them as missiles next to a retaliation order. Now the prompt
     describes a flag only to a scene that has one, and asks for it hanging open."""
     from studio.paths import TEMPLATES_DIR
+    from studio.frame import VERTICAL
     from studio.scene_images import PLAIN_FLAG_LOOK, load_style, scene_prompt
     from studio.template_pkg import load_template
-    style = load_style("8bitnews-us")
+    style = load_style("8bitnews-us", VERTICAL)
     template = load_template(TEMPLATES_DIR / "nes-desk")
     assert "grey flag" not in style["prohibitions"] and "no flag at all unless the scene names one" in style["prohibitions"]
     without = scene_prompt(style, template, clean_visual("A bare command room. No flags or poles.", []))

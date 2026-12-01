@@ -9,6 +9,7 @@ from PIL import Image
 
 from conftest import FIXTURES_DIR
 from studio.build import build_package
+from studio.frame import VERTICAL
 from studio.openrouter import ImageReply, JsonReply, NoImageError
 from studio.paths import TEMPLATES_DIR
 from studio.scene_images import (
@@ -84,7 +85,7 @@ def test_the_prompt_carries_style_template_look_and_prohibitions(tmp_path, templ
     client = Client([])
     generate_scene_images(script, template, "8bitnews-us", tmp_path, client)
     prompt = client.prompts[0]
-    style = load_style("8bitnews-us")
+    style = load_style("8bitnews-us", VERTICAL)
     for part in (style["style"].replace("{frame}", "vertical 9:16"), style["people"], style["prohibitions"],
                  template.data["image_style"]):
         assert part in prompt
@@ -233,7 +234,7 @@ def test_serious_mode_asks_for_the_serious_look(tmp_path, template):
     script["serious_mode"] = True
     client = Client([])
     generate_scene_images(script, template, "8bitnews-us", tmp_path, client)
-    assert load_style("8bitnews-us")["serious"] in client.prompts[0]
+    assert load_style("8bitnews-us", VERTICAL)["serious"] in client.prompts[0]
     assert template.data["image_style"] not in client.prompts[0]
 
 
@@ -399,7 +400,7 @@ def test_the_fixed_wording_never_counts_as_a_name(tmp_path, template):
 
 
 def test_the_style_names_the_pictures_frame(template):
-    style = load_style("8bitnews-us")
+    style = load_style("8bitnews-us", VERTICAL)
     from studio.scene_images import scene_prompt
     assert "vertical 9:16" in scene_prompt(style, template, "a ballot box")
     screen = scene_prompt(style, template, "a ballot box", screen=True, aspect="4:5")
@@ -412,7 +413,7 @@ def test_scene_and_screen_pictures_leave_room_for_the_plates(template):
     """The plate stack covers the top of a scene shot and, with a source, the top of the screen behind the anchor."""
     from studio.scene_images import scene_prompt
 
-    style = load_style("8bitnews-us")
+    style = load_style("8bitnews-us", VERTICAL)
     assert style["top_room"] in scene_prompt(style, template, "a ballot box")
     assert style["top_room"] in scene_prompt(style, template, "a ballot box", screen=True, aspect="5:4")
 
@@ -773,3 +774,30 @@ def test_an_unreadable_earlier_package_means_a_full_rebuild_with_a_note(clean_bu
     package = json.loads(built.read_text())
     assert package["validate"]["passed"] and package["images"]["cost_usd"] > 0
     assert any("the earlier package's pictures can't be reused" in n for n in package["notes"])
+
+
+def test_a_landscape_picture_for_a_9x16_scene_is_taken_and_cropped_as_before(tmp_path, template):
+    """Only a 16:9 frame redraws a picture turned the other way (test_frame_wide.py):
+    a 9:16 scene takes a 16:9 reply on the first attempt, and the engine
+    center-crops it, as before the 16:9 frame."""
+    import io
+
+    import numpy as np
+
+    from studio.engine import _quantize_asset_cached
+    from studio.quantize import crop_to_aspect
+
+    buf = io.BytesIO()
+    Image.fromarray(np.arange(1344 * 768 * 3, dtype=np.uint32).reshape(768, 1344, 3).astype(np.uint8)).save(buf, "PNG")
+    landscape = buf.getvalue()
+    client = Client([landscape] * 10)
+    images_dir, report = generate_scene_images(_script(), template, "8bitnews-us", tmp_path, client)
+    assert set(client.aspects) == {"9:16"}
+    for entry in report.scenes:
+        assert not entry["fallback"] and len(entry["attempts"]) == 1 and "unusable" not in entry["attempts"][0]
+        assert (images_dir / f"{entry['id']}.png").read_bytes() == landscape
+    picture = Image.open(images_dir / f"{report.scenes[0]['id']}.png")
+    middle = picture.crop((456, 0, 888, 768))  # the middle 432 of 1344: 9:16 at full height
+    assert crop_to_aspect(picture, *VERTICAL.size).tobytes() == middle.tobytes()
+    framed = _quantize_asset_cached(str(images_dir / f"{report.scenes[0]['id']}.png"), (), *VERTICAL.size)
+    assert framed.convert("RGB").tobytes() == middle.convert("RGB").resize(VERTICAL.size, Image.LANCZOS).tobytes()

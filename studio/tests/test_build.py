@@ -14,7 +14,8 @@ from studio.build import (
 )
 from studio.builtin_script import BUILTIN_SCRIPT
 from studio.channel_assets import load_channel_assets
-from studio.constants import FONT_PX, OUTPUT_H, OUTPUT_W
+from studio.constants import FONT_PX
+from studio.frame import SCALE, VERTICAL
 from studio.cover_title import cover_font_px, cover_text_capacity, worst_case_title_lines
 from studio.template_pkg import load_template
 from studio.timeline import load_timeline
@@ -158,7 +159,7 @@ def test_cover_frame_scene_vs_custom_produce_different_images(nes_desk_dir, tmp_
 
     for path in (scene_out, custom_out):
         with Image.open(path) as img:
-            assert img.size == (OUTPUT_W, OUTPUT_H)
+            assert img.size == VERTICAL.output_size
     assert scene_out.read_bytes() != custom_out.read_bytes()
 
 
@@ -326,11 +327,10 @@ def _title_mask(text, template, assets, layout="bottom"):
     import numpy as np
 
     from studio.build import cover_plate_layout
-    from studio.constants import LOGICAL_H, LOGICAL_W
     from studio.text_render import draw_text
 
     _box, lines, font = cover_plate_layout(text, template, assets, layout)
-    canvas = Image.new("RGBA", (LOGICAL_W, LOGICAL_H), (0, 0, 0, 0))
+    canvas = Image.new("RGBA", template.frame.size, (0, 0, 0, 0))
     for line, xy in lines:
         draw_text(canvas, xy, line, font, (255, 255, 255))
     return np.array(canvas)[:, :, 3] > 0
@@ -339,7 +339,6 @@ def _title_mask(text, template, assets, layout="bottom"):
 def _assert_title_drawn(cover_path, text, template, assets, layout="bottom"):
     import numpy as np
 
-    from studio.constants import SCALE
     from studio.palette import hex_to_rgb
 
     mask = _title_mask(text, template, assets, layout)
@@ -352,8 +351,6 @@ def _assert_title_drawn(cover_path, text, template, assets, layout="bottom"):
 def _logical_cover(path):
     import numpy as np
 
-    from studio.constants import SCALE
-
     return np.array(Image.open(path).convert("RGB"))[::SCALE, ::SCALE]
 
 
@@ -362,12 +359,11 @@ def _picture_area(text, template, assets, layout):
     import numpy as np
 
     from studio.build import cover_plate_layout
-    from studio.constants import LOGICAL_H, LOGICAL_W
     from studio.engine import ai_label_box
 
     plate = cover_plate_layout(text, template, assets, layout)[0]
-    strip = ai_label_box(template, assets.labels.cover, assets.font(FONT_PX))
-    area = np.ones((LOGICAL_H, LOGICAL_W), bool)
+    strip = ai_label_box(template, assets.labels.cover, assets.font(FONT_PX * template.text_scale))
+    area = np.ones((template.frame.logical_h, template.frame.logical_w), bool)
     for box in (plate, strip):
         area[box["y"]:box["y"] + box["h"], box["x"]:box["x"] + box["w"]] = False
     return area
@@ -402,7 +398,7 @@ def test_a_cover_without_a_picture_is_the_template_background_the_plate_and_the_
     template = load_template(out_dir / "template")
     assets = load_channel_assets("8bitnews-us", built_package["package"]["anchor"]["id"])
     background = template.load_asset_image(template.data["cover"]["layout"]["background"]).convert("RGB")
-    want = np.array(quantize(background, template.palette(serious=bool(script.get("serious_mode")))))
+    want = np.array(quantize(background, template.palette(serious=bool(script.get("serious_mode"))), *VERTICAL.size))
     cover = _logical_cover(out_dir / "cover.png")
     area = _picture_area(script["cover"]["text"], template, assets, "bottom")
     assert (cover[area] == want[area]).all()
@@ -563,10 +559,9 @@ def test_a_cover_text_with_ai_text_fails_the_build_before_tts(test_channels_dir,
 
 
 @pytest.mark.parametrize("channel", ["8bitnews-us", "8bitnews-es"])
-@pytest.mark.parametrize("template_name", ["nes-desk", "night-report"])
+@pytest.mark.parametrize("template_name", ["nes-desk", "night-report", "nes-desk-wide"])
 def test_both_cover_layouts_keep_a_three_line_plate_in_the_safe_zone_and_off_the_ai_line(channel, template_name):
     from studio.build import cover_plate_layout
-    from studio.constants import LOGICAL_W
     from studio.cover_title import cover_plate_box, cover_text_capacity
     from studio.engine import ai_label_box
     from studio.paths import TEMPLATES_DIR
@@ -575,8 +570,8 @@ def test_both_cover_layouts_keep_a_three_line_plate_in_the_safe_zone_and_off_the
 
     template = load_template(TEMPLATES_DIR / template_name)
     assets = load_channel_assets(channel)
-    safe = common_safe_rect(channel)
-    strip = ai_label_box(template, assets.labels.cover, assets.font(FONT_PX))
+    safe = common_safe_rect(channel, template.frame)
+    strip = ai_label_box(template, assets.labels.cover, assets.font(FONT_PX * template.text_scale))
     cfg = template.data["cover"]["layout"]
     max_chars, _rows = cover_text_capacity(cfg["text_rect"], cover_font_px(cfg))
     for layout in ("bottom", "top"):
@@ -584,11 +579,11 @@ def test_both_cover_layouts_keep_a_three_line_plate_in_the_safe_zone_and_off_the
         assert len(lines) == 3
         # the worst case: three lines as wide as a line gets
         widest = cover_plate_box(3, text_size("W" * max_chars, font)[0], font.size, cfg["text_rect"]["w"], layout,
-                                 strip["y"], safe["y"])
+                                 strip["y"], safe["y"], template.frame.logical_w)
         for box in (plate, widest):
             assert rect_within(box, safe), (layout, box, safe)
             assert not rects_intersect(box, strip), (layout, box, strip)
-            assert abs(box["x"] + box["w"] / 2 - LOGICAL_W / 2) <= 1  # centered
+            assert abs(box["x"] + box["w"] / 2 - template.frame.logical_w / 2) <= 1  # centered
             if layout == "bottom":
                 assert 0 < strip["y"] - (box["y"] + box["h"]) <= 6  # just above the AI line
             else:

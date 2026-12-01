@@ -5,9 +5,11 @@ import numpy as np
 
 from studio.builtin_script import BUILTIN_SCRIPT, builtin_timeline
 from studio.channel_assets import load_channel_assets
-from studio.constants import LOGICAL_H, LOGICAL_W
+from studio.frame import VERTICAL
 from studio.engine import render_frame
 from studio.template_pkg import load_template
+
+LOGICAL_W, LOGICAL_H = VERTICAL.size
 
 
 def test_second_template_renders_same_shape_and_valid_palette(night_report_dir):

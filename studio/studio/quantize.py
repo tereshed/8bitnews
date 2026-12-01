@@ -1,5 +1,6 @@
-"""Fit an arbitrary-size scene image into the engine's 9:16 logical frame and
-snap it to the NES palette. Used by the frame engine for `shot: scene`
+"""Fit an arbitrary-size scene image into the engine's logical frame (or any
+logical size: the screen behind the anchor, a pan's larger canvas) and snap it
+to the NES palette. Used by the frame engine for `shot: scene`
 images, and will be reused as-is by the image provider once scenes are
 generated (docs/architecture.md §12: 'студия сама приводит кадр к сетке и
 палитре NES')."""
@@ -7,7 +8,6 @@ from __future__ import annotations
 
 from PIL import Image
 
-from .constants import LOGICAL_H, LOGICAL_W
 from .palette import Palette, quantize_image
 
 
@@ -32,10 +32,10 @@ def crop_to_aspect(img: Image.Image, target_w: int, target_h: int) -> Image.Imag
 def quantize(
     img: Image.Image,
     palette: Palette | None,
-    target_w: int = LOGICAL_W,
-    target_h: int = LOGICAL_H,
+    target_w: int,
+    target_h: int,
 ) -> Image.Image:
-    """Crop to the target aspect, resize to the logical frame, and snap every
+    """Crop to the target aspect, resize to the logical size, and snap every
     pixel to the nearest palette color (no dithering); with no palette the
     picture keeps its own colors. Deterministic for a given Pillow version
     (resampling is pinned via requirements.txt)."""

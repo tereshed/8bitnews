@@ -1,0 +1,26 @@
+{
+  "$comment": "Rectangles are in logical 480x270 engine pixels (16:9, the 1920x1080 output at *4): the frame of a channel whose format.aspect is 16:9 (the series episode, studio/studio/frame.py); safe_zones.json is the 9:16 frame's. Every important text element (subtitles, the source and title plates, the AI line, the cover title) must stay inside common_safe_rect; `studio template validate` checks it.",
+  "frame": {
+    "w": 480,
+    "h": 270
+  },
+  "sourcing_note": "Checked 2026-12-01. YouTube publishes no safe zone for an organic horizontal video: the player draws its controls and progress bar over the bottom of the picture only while the viewer taps or hovers, and end-screen elements only where the creator puts them in the last 5-20 s. The broadcast rule for 16:9 is SMPTE ST 2046-1 (Safe Areas for Widescreen Television): safe action 93% and safe title 90% of the picture's width and height, centered (https://pub.smpte.org/doc/st2046-1/). TikTok and Instagram show a horizontal video letterboxed in their vertical feed; the channel posts episodes to YouTube only.",
+  "platforms": {
+    "youtube": {
+      "source": "SMPTE ST 2046-1 safe title area (90%: 96 px of 1920 left and right, 54 px of 1080 top and bottom), rounded inwards to whole logical pixels.",
+      "safe_rect": {
+        "x": 24,
+        "y": 14,
+        "w": 432,
+        "h": 242
+      }
+    }
+  },
+  "common_safe_rect": {
+    "x": 24,
+    "y": 14,
+    "w": 432,
+    "h": 242
+  },
+  "common_safe_rect_note": "The working area for text in a 16:9 frame: the safe title area of SMPTE ST 2046-1, logical x 24-456, y 14-256 (96-1824 by 56-1024 px)."
+}

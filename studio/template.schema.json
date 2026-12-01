@@ -20,6 +20,17 @@
     "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
     "name": { "type": "string", "minLength": 1 },
     "version": { "type": "integer", "minimum": 1 },
+    "aspect": {
+      "enum": ["9:16", "16:9"],
+      "default": "9:16",
+      "description": "The frame the template is drawn for (studio/studio/frame.py): 9:16 is 270x480 logical px (the news Shorts), 16:9 is 480x270 (the series episode). It must be the channel's format.aspect; safe zones and the picture style come from that frame's channel files."
+    },
+    "text_scale": {
+      "type": "integer",
+      "minimum": 1,
+      "default": 1,
+      "description": "Font scale of the source and title plates, the AI line and the sources address (their padding and line pitch grow with it): 1 is the 8-px pixel font. A 16:9 template needs at least 2, its subtitles a font_scale of at least 4, to read on a phone as large as 9:16 does."
+    },
     "image_style": {
       "type": "string",
       "description": "The template's own look for generated scene pictures (time of day, dominant colors), added to the channel's style in every scene prompt (studio/scene_images.py)."
@@ -80,7 +91,12 @@
             "y": { "type": "integer", "minimum": 0 },
             "w": { "type": "integer", "exclusiveMinimum": 0 },
             "h": { "type": "integer", "exclusiveMinimum": 0 },
-            "border_color": { "$ref": "#/$defs/hex_color", "description": "A 2-px frame around the picture; none when absent." }
+            "border_color": { "$ref": "#/$defs/hex_color", "description": "A 2-px frame around the picture; none when absent." },
+            "sources_address": {
+              "type": "boolean",
+              "default": true,
+              "description": "Whether the last anchor shot's screen shows the channel's sources address (labels.json sources_url) under the logo; false: the logo alone (an episode built outside hub lists its sources in its description, not on the channel's sources page)."
+            }
           }
         }
       }
@@ -241,9 +257,9 @@
         "font_scale": {
           "type": "integer",
           "minimum": 1,
-          "maximum": 2,
+          "maximum": 4,
           "default": 1,
-          "description": "Glyph size in whole multiples of the channel font; max_chars_per_line counts at this size. A cue with a longer word drops to scale 1."
+          "description": "Glyph size in whole multiples of the channel font; max_chars_per_line counts at this size. A cue with a longer word drops to the largest smaller scale whose line (as wide) holds it, scale 1 at the least. A 16:9 template needs at least 4 (twice the 9:16 templates' 2) to read on a phone as large."
         }
       }
     },

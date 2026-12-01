@@ -56,10 +56,8 @@ class Candidate:
 def studio_preview(sprite: Image.Image, template: TemplatePackage, logo: Image.Image) -> Image.Image:
     """The sprite at the template's anchor place in its studio, as an anchor
     shot shows it (the screen shows the channel logo)."""
-    from .constants import LOGICAL_H, LOGICAL_W
-
     palette = template.palette()
-    frame = Image.new("RGBA", (LOGICAL_W, LOGICAL_H), (0, 0, 0, 255))
+    frame = Image.new("RGBA", template.frame.size, (0, 0, 0, 255))
     for layer in template.data["studio"]["layers"]:
         frame.alpha_composite(quantize_image(template.load_asset_image(layer["file"]), palette), (layer["x"], layer["y"]))
     screen = template.data["studio"]["screen"]
@@ -130,9 +128,10 @@ def make_candidates(
              "canvas": {"w": canvas[0], "h": canvas[1]}}, indent=2))
         result.append(Candidate(look["id"], d, cost, sprite))
     if result:
-        sheet = Image.new("RGB", (len(result) * (270 + 6) - 6, 480), (40, 40, 40))
+        w, h = template.frame.size
+        sheet = Image.new("RGB", (len(result) * (w + 6) - 6, h), (40, 40, 40))
         for i, c in enumerate(result):
-            sheet.paste(Image.open(c.dir / "studio.png"), (i * 276, 0))
+            sheet.paste(Image.open(c.dir / "studio.png"), (i * (w + 6), 0))
         sheet.resize((sheet.width * 2, sheet.height * 2), Image.NEAREST).save(out_dir / "candidates.png")
     return result
 

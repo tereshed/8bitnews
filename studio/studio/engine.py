@@ -1,5 +1,6 @@
 """The deterministic frame engine: given a script, a timeline and a
-template package, render_frame produces one logical 270x480 RGB frame.
+template package, render_frame produces one logical RGB frame of the
+template's frame (`TemplatePackage.frame`: 270x480 for 9:16, 480x270 for 16:9).
 Same inputs -> same output bytes every time (no randomness, no wall-clock
 reads; every visual choice is a pure function of (script, timeline,
 template, channel_assets, t_abs))."""
@@ -16,8 +17,6 @@ from .channel_assets import AiLabels, ChannelAssets
 from .constants import (
     FONT_PX,
     FPS,
-    LOGICAL_H,
-    LOGICAL_W,
     MAX_SUBTITLE_CHARS_PER_LINE,
     MAX_SUBTITLE_LINES,
 )
@@ -72,9 +71,7 @@ def _scene_image_path(assets_dir: Path | None, scene_id: str) -> Path | None:
     return path if path.is_file() else None
 
 
-def _draw_placeholder_scene(
-    scene_id: str, visual: str, palette_colors: list[str], font, w: int = LOGICAL_W, h: int = LOGICAL_H
-) -> Image.Image:
+def _draw_placeholder_scene(scene_id: str, visual: str, palette_colors: list[str], font, w: int, h: int) -> Image.Image:
     """No asset file for this scene: a flat palette-colored card. The debug
     label and wrapped `visual` text sit in the lower half of the frame so
     they don't collide with a template's top-area plates (source, scene
@@ -86,9 +83,9 @@ def _draw_placeholder_scene(
     img = Image.new("RGBA", (w, h), (*bg, 255))
     text_top = h // 2
     draw_text(img, (12, text_top), scene_id, font, fg)
-    lines = wrap_words(visual.split(), max(1, (w - 24) // FONT_PX))[:6]
+    lines = wrap_words(visual.split(), max(1, (w - 24) // font.size))[:6]
     for i, line in enumerate(lines):
-        draw_text(img, (12, text_top + (i + 1) * (FONT_PX + 4)), line, font, fg)
+        draw_text(img, (12, text_top + (i + 1) * (font.size + 4)), line, font, fg)
     return img
 
 
@@ -109,7 +106,7 @@ def scene_palette(template: TemplatePackage, serious: bool, channel_id: str) -> 
     """The colors a scene picture snaps to, or None to keep its own. In
     normal mode the picture keeps the generator's colors (owner, 29.10: the
     whole NES palette turned courtrooms brown and grey), unless the template
-    sets `palette.scene_colors`; it is still fitted to the 270x480 grid. In
+    sets `palette.scene_colors`; it is still fitted to the frame's grid. In
     serious mode the template's muted colors, as before."""
     if serious:
         return template.palette(serious=True)
@@ -157,9 +154,10 @@ def _render_scene_shot(
     palette: Palette,
     font,
 ) -> Image.Image:
+    frame_w, frame_h = template.frame.size
     motion = _select_scene_motion(template, _scene_index(script, scene["id"]))
     if motion is None:
-        return _render_scene_base(scene, assets_dir, palette, font, LOGICAL_W, LOGICAL_H)
+        return _render_scene_base(scene, assets_dir, palette, font, frame_w, frame_h)
 
     duration = motion["params"].get("duration_s", scene_timing.duration_s)
     elapsed = t_abs - scene_timing.start_s
@@ -169,10 +167,10 @@ def _render_scene_shot(
         dx = max(0, int(motion["params"].get("dx_px", 0)))
         dy = max(0, int(motion["params"].get("dy_px", 0)))
         if dx == 0 and dy == 0:
-            return _render_scene_base(scene, assets_dir, palette, font, LOGICAL_W, LOGICAL_H)
-        big = _render_scene_base(scene, assets_dir, palette, font, LOGICAL_W + dx, LOGICAL_H + dy)
+            return _render_scene_base(scene, assets_dir, palette, font, frame_w, frame_h)
+        big = _render_scene_base(scene, assets_dir, palette, font, frame_w + dx, frame_h + dy)
         ox, oy = round(dx * progress), round(dy * progress)
-        return big.crop((ox, oy, ox + LOGICAL_W, oy + LOGICAL_H))
+        return big.crop((ox, oy, ox + frame_w, oy + frame_h))
 
     # "zoom": the picture is fitted to a canvas up to `max_px` wider (and as
     # much taller as keeps the frame's shape), growing 2 px at a time, and the
@@ -182,11 +180,11 @@ def _render_scene_shot(
     # picture on screen, and QA saw a staircase where S4 drew filing cabinets.
     grow = 2 * int(max(0, motion["params"].get("max_px", 0)) * progress / 2)
     if grow == 0:
-        return _render_scene_base(scene, assets_dir, palette, font, LOGICAL_W, LOGICAL_H)
-    w, h = LOGICAL_W + grow, round(LOGICAL_H * (LOGICAL_W + grow) / LOGICAL_W)
+        return _render_scene_base(scene, assets_dir, palette, font, frame_w, frame_h)
+    w, h = frame_w + grow, round(frame_h * (frame_w + grow) / frame_w)
     big = _render_scene_base(scene, assets_dir, palette, font, w, h)
-    left, top = (w - LOGICAL_W) // 2, (h - LOGICAL_H) // 2
-    return big.crop((left, top, left + LOGICAL_W, top + LOGICAL_H))
+    left, top = (w - frame_w) // 2, (h - frame_h) // 2
+    return big.crop((left, top, left + frame_w, top + frame_h))
 
 
 def _compose_anchor_sprite(assets: ChannelAssets, pose: str, eyes_state: str, mouth_level: int) -> Image.Image:
@@ -225,7 +223,7 @@ def _render_anchor_shot(
     palette: Palette,
     font,
 ) -> Image.Image:
-    frame = Image.new("RGBA", (LOGICAL_W, LOGICAL_H), (0, 0, 0, 255))
+    frame = Image.new("RGBA", template.frame.size, (0, 0, 0, 255))
     layers = list(enumerate(template.data["studio"]["layers"]))
 
     def draw_layers(front: bool) -> None:
@@ -246,8 +244,10 @@ def _render_anchor_shot(
         content = _render_scene_base(screen_scene, assets_dir, palette, font, screen["w"], screen["h"])
     else:
         bg = hex_to_rgb(screen.get("border_color", "#000000"))
-        content = _logo_card(assets.logo, screen["w"], screen["h"], bg, assets.labels.sources_url, font,
-                             _text_color_on(bg, palette))
+        # `sources_address: false`: a video whose sources are not on the channel's sources page (an episode of a
+        # series built outside hub lists them in its description) shows the logo alone.
+        address = assets.labels.sources_url if screen.get("sources_address", True) else None
+        content = logo_card(assets.logo, screen["w"], screen["h"], bg, address, font, _text_color_on(bg, palette))
     if screen.get("border_color"):
         b = SCREEN_BORDER_PX
         ImageDraw.Draw(frame).rectangle(
@@ -275,8 +275,13 @@ def _render_anchor_shot(
 
 
 LOGO_CARD_MARGIN = 8
-ADDRESS_GAP = FONT_PX  # between the logo and the address under it
-ADDRESS_LINE_H = FONT_PX + 2  # a plate's line pitch
+
+
+def _text_scale(font) -> int:
+    """How many times FONT_PX `font` is: the plates, the AI line and the sources
+    address are drawn at the template's `text_scale`, and their padding, line
+    pitch and gaps grow with it."""
+    return max(1, font.size // FONT_PX)
 
 
 def address_lines(address: str, max_chars: int) -> list[str]:
@@ -303,7 +308,7 @@ def _text_color_on(bg: tuple[int, int, int], palette: Palette) -> tuple[int, int
     return max((hex_to_rgb(c) for c in palette.hex_colors), key=lambda c: contrast_ratio(c, bg))
 
 
-def _logo_card(logo: Image.Image, w: int, h: int, bg: tuple[int, int, int], address: str | None = None,
+def logo_card(logo: Image.Image, w: int, h: int, bg: tuple[int, int, int], address: str | None = None,
                font=None, fg: tuple[int, int, int] | None = None) -> Image.Image:
     """The channel logo on the screen of the last anchor shot: whole-pixel
     scaled, centered on a plain card, with a margin -- never stretched. With
@@ -313,8 +318,10 @@ def _logo_card(logo: Image.Image, w: int, h: int, bg: tuple[int, int, int], addr
     ValueError if they can't."""
     card = Image.new("RGBA", (w, h), (*bg, 255))
     inner_w, inner_h = w - 2 * LOGO_CARD_MARGIN, h - 2 * LOGO_CARD_MARGIN
-    lines = address_lines(address, inner_w // FONT_PX) if address else []
-    text_h = ADDRESS_GAP + len(lines) * ADDRESS_LINE_H - (ADDRESS_LINE_H - FONT_PX) if lines else 0
+    gap = font.size if address else 0  # between the logo and the address under it
+    line_h = (FONT_PX + 2) * _text_scale(font) if address else 0  # a plate's line pitch
+    lines = address_lines(address, inner_w // font.size) if address else []
+    text_h = gap + len(lines) * line_h - (line_h - font.size) if lines else 0
     scale = min(inner_w // logo.width, (inner_h - text_h) // logo.height)
     if lines and scale < 1:
         raise ValueError(f"the logo and the sources address {lines} don't fit a {w}x{h} screen")
@@ -322,10 +329,10 @@ def _logo_card(logo: Image.Image, w: int, h: int, bg: tuple[int, int, int], addr
     big = logo.resize((logo.width * scale, logo.height * scale), Image.NEAREST)
     top = (h - big.height - text_h) // 2
     card.alpha_composite(big, ((w - big.width) // 2, top))
-    ty = top + big.height + ADDRESS_GAP
+    ty = top + big.height + gap
     for line in lines:
         draw_text(card, ((w - text_size(line, font)[0]) // 2, ty), line, font, fg)
-        ty += ADDRESS_LINE_H
+        ty += line_h
     return card
 
 
@@ -338,10 +345,10 @@ def _next_scene_shot(script: dict, after_scene_id: str) -> dict | None:
     return None
 
 
-def _max_chars_for_rect(rect_w: int, pad: int = 3) -> int:  # pad: PLATE_PAD_X, the box's own
-    """How many FONT_PX-wide monospace glyphs fit on one line of a plate
-    rect, after padding on both sides."""
-    return max(1, (rect_w - 2 * pad) // FONT_PX)
+def _max_chars_for_rect(rect_w: int, scale: int = 1, pad: int = 3) -> int:  # pad: PLATE_PAD_X, the box's own
+    """How many monospace glyphs of FONT_PX * `scale` fit on one line of a plate
+    rect, after padding (as many times larger) on both sides."""
+    return max(1, (rect_w - 2 * pad * scale) // (FONT_PX * scale))
 
 
 DEFAULT_PLATE_MAX_LINES = 2  # template.schema.json plate_style.max_lines default
@@ -351,7 +358,7 @@ def plate_lines(template: TemplatePackage, plate_name: str, text: str) -> list[s
     """Scene text (`on_screen_text`, `source_plate`) word-wrapped to its
     plate's width, never truncated: `studio build` refuses a script whose
     text needs more than `plate_max_lines` before anything is rendered."""
-    return wrap_words(text.split(), _max_chars_for_rect(template.plate(plate_name)["rect"]["w"]))
+    return wrap_words(text.split(), _max_chars_for_rect(template.plate(plate_name)["rect"]["w"], template.text_scale))
 
 
 def plate_max_lines(template: TemplatePackage, plate_name: str) -> int:
@@ -365,11 +372,13 @@ SCREEN_BORDER_PX = 2
 
 def plate_box(plate_cfg: dict, lines: list[str], font, y: int | None = None) -> dict:
     """The box a text plate draws: as wide as its longest line, centered in
-    its rect, one 10-px row per line -- at `y`, or at the rect's own top."""
+    its rect, one 10-px row per line -- at `y`, or at the rect's own top.
+    Padding and rows grow with the font (`_text_scale`)."""
     rect = plate_cfg["rect"]
-    w = max(text_size(line, font)[0] for line in lines) + 2 * PLATE_PAD_X
+    s = _text_scale(font)
+    w = max(text_size(line, font)[0] for line in lines) + 2 * PLATE_PAD_X * s
     return {"x": rect["x"] + (rect["w"] - w) // 2, "y": rect["y"] if y is None else y, "w": w,
-            "h": len(lines) * (FONT_PX + 2) + PLATE_PAD_Y}
+            "h": len(lines) * (FONT_PX + 2) * s + PLATE_PAD_Y * s}
 
 
 def _draw_plate(frame: Image.Image, plate_cfg: dict, lines: list[str], font, y: int | None = None) -> dict:
@@ -379,10 +388,11 @@ def _draw_plate(frame: Image.Image, plate_cfg: dict, lines: list[str], font, y: 
     fg = hex_to_rgb(plate_cfg["text_color"])
     ImageDraw.Draw(frame).rectangle(
         [box["x"], box["y"], box["x"] + box["w"] - 1, box["y"] + box["h"] - 1], fill=(*bg, 255))
-    ty = box["y"] + PLATE_PAD_Y
+    s = _text_scale(font)
+    ty = box["y"] + PLATE_PAD_Y * s
     for line in lines:
         draw_text(frame, (box["x"] + (box["w"] - text_size(line, font)[0]) // 2, ty), line, font, fg)
-        ty += FONT_PX + 2
+        ty += (FONT_PX + 2) * s
     return box
 
 
@@ -395,14 +405,15 @@ def ai_label_text(plates: set[str], labels: AiLabels) -> str:
 
 def ai_label_origin(template: TemplatePackage, text: str, font) -> tuple[int, int]:
     """Top-left of the AI line: centered in the frame at `plates.ai_label.y`."""
-    return (LOGICAL_W - text_size(text, font)[0]) // 2, template.plate("ai_label")["y"]
+    return (template.frame.logical_w - text_size(text, font)[0]) // 2, template.plate("ai_label")["y"]
 
 
 def ai_label_box(template: TemplatePackage, text: str, font) -> dict:
     """The strip behind the AI line: the line and a plate's padding."""
     x, y = ai_label_origin(template, text, font)
-    return {"x": x - PLATE_PAD_X, "y": y - PLATE_PAD_Y, "w": text_size(text, font)[0] + 2 * PLATE_PAD_X,
-            "h": FONT_PX + 2 * PLATE_PAD_Y}
+    s = _text_scale(font)
+    return {"x": x - PLATE_PAD_X * s, "y": y - PLATE_PAD_Y * s, "w": text_size(text, font)[0] + 2 * PLATE_PAD_X * s,
+            "h": font.size + 2 * PLATE_PAD_Y * s}
 
 
 def draw_ai_label(frame: Image.Image, template: TemplatePackage, text: str | None, font) -> None:
@@ -480,7 +491,7 @@ def content_plate_boxes(scene: dict, plates: set[str], template: TemplatePackage
         # build` has already rejected text that doesn't fit (build.check_plate_text).
         lines = plate_lines(template, name, scene[_TEXT_PLATE_FIELDS[name]])[: plate_max_lines(template, name)]
         above = out.get(template.plate(name).get("below"))
-        y = above[0]["y"] + above[0]["h"] + PLATE_GAP if above else None
+        y = above[0]["y"] + above[0]["h"] + PLATE_GAP * _text_scale(font) if above else None
         out[name] = (plate_box(template.plate(name), lines, font, y), lines)
     return out
 
@@ -529,10 +540,12 @@ def _render_core(
     palette: Palette,
     font,
     scene_timing: SceneTiming,
+    burn_subtitles: bool = True,
 ) -> Image.Image:
-    """Renders one scene's content, plates and subtitles -- everything
-    `render_frame` needs both for the frame actually requested and for the
-    previous scene's frozen last frame a transition blends from."""
+    """Renders one scene's content, plates and subtitles (unless
+    `burn_subtitles` is off) -- everything `render_frame` needs both for the
+    frame actually requested and for the previous scene's frozen last frame a
+    transition blends from."""
     scene = _scene_data(script, scene_timing.scene_id)
     frame = _render_scene_pixels(script, scene, scene_timing, template, assets, t_abs, assets_dir, palette, font)
 
@@ -540,7 +553,7 @@ def _render_core(
     _draw_content_plates(frame, scene, plates, template, font)
 
     cue = next((c for c in scene_timing.subtitles if c.start_s <= t_abs < c.end_s), None)
-    if cue is not None:
+    if cue is not None and burn_subtitles:
         _draw_subtitle(frame, template, assets, cue.text)
     return frame.convert("RGB")
 
@@ -595,25 +608,26 @@ def _apply_transition(kind: str, prev: Image.Image, curr: Image.Image, progress:
     values), so every output pixel stays an exact color from one of the two
     source frames -- never a new, off-palette average."""
     progress = max(0.0, min(progress, 1.0))
+    w, h = prev.size
 
     if kind == "wipe":
-        x = round(LOGICAL_W * progress)
+        x = round(w * progress)
         out = prev.copy()
         if x > 0:
-            out.paste(curr.crop((0, 0, x, LOGICAL_H)), (0, 0))
+            out.paste(curr.crop((0, 0, x, h)), (0, 0))
         return out
 
     if kind == "slide":
-        offset = round(LOGICAL_W * progress)
-        out = Image.new(prev.mode, (LOGICAL_W, LOGICAL_H))
+        offset = round(w * progress)
+        out = Image.new(prev.mode, (w, h))
         out.paste(prev, (-offset, 0))
-        out.paste(curr, (LOGICAL_W - offset, 0))
+        out.paste(curr, (w - offset, 0))
         return out
 
     if kind == "pixelate":
         block = 10
-        cols = LOGICAL_W // block
-        rows = LOGICAL_H // block
+        cols = w // block
+        rows = h // block
         reveal = round(cols * rows * progress)
         out = prev.copy()
         for i in range(reveal):
@@ -632,10 +646,13 @@ def render_frame(
     assets: ChannelAssets,
     t_abs: float,
     assets_dir: Path | None = None,
+    burn_subtitles: bool = True,
 ) -> Image.Image:
+    """`burn_subtitles`: draw the timeline's cues (the channel's `format.subtitles`
+    burned_in), or leave them to subtitles.srt alone (srt_only: `frame.burns_subtitles`)."""
     scene_timing = timeline.scene_at(t_abs)
     if scene_timing is None:
-        return Image.new("RGB", (LOGICAL_W, LOGICAL_H), (0, 0, 0))
+        return Image.new("RGB", template.frame.size, (0, 0, 0))
 
     serious = bool(script.get("serious_mode"))
     # The template's own (muted, in serious mode) palette subset is what
@@ -643,10 +660,10 @@ def render_frame(
     # anchor sprite is composited afterwards and is never touched by this
     # (see _render_anchor_shot).
     palette = frame_palette(template, serious, assets.channel_id)
-    font = assets.font(FONT_PX)
+    font = assets.font(FONT_PX * template.text_scale)  # the plates, the AI line, the sources address
 
     scene_index = timeline.scenes.index(scene_timing)
-    frame = _render_core(script, template, assets, t_abs, assets_dir, palette, font, scene_timing)
+    frame = _render_core(script, template, assets, t_abs, assets_dir, palette, font, scene_timing, burn_subtitles)
     plates = active_plates(script, scene_timing, template, t_abs)
 
     transition = _select_transition(template, scene_index) if scene_index > 0 else None
@@ -655,7 +672,8 @@ def render_frame(
     if transition is not None and transition["type"] != "cut" and duration > 0 and elapsed < duration:
         prev_timing = timeline.scenes[scene_index - 1]
         prev_t = max(prev_timing.start_s, prev_timing.end_s - 1.0 / (2 * FPS))
-        prev_frame = _render_core(script, template, assets, prev_t, assets_dir, palette, font, prev_timing)
+        prev_frame = _render_core(script, template, assets, prev_t, assets_dir, palette, font, prev_timing,
+                                  burn_subtitles)
         frame = _apply_transition(transition["type"], prev_frame, frame, elapsed / duration)
         # mid-transition both scenes are in frame: either one's real person counts
         plates |= active_plates(script, prev_timing, template, prev_t) & {"ai_illustration"}
