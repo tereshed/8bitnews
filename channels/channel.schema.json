@@ -159,7 +159,12 @@
             "provider": { "type": "string", "minLength": 1 }
           }
         },
-        "subtitles": { "type": "string", "minLength": 1 }
+        "subtitles": { "type": "string", "minLength": 1 },
+        "serious_look": {
+          "type": "boolean",
+          "default": true,
+          "description": "Whether serious mode also mutes the video's colors in studio: the serious picture style, the scene pictures and the studio snapped to the template's muted colors. false (a history series: every epoch keeps its own colors) keeps them; serious mode still sets the voice's pace and leaves out music and transition sounds."
+        }
       }
     },
     "sources": {

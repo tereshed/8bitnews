@@ -787,8 +787,8 @@ left (any anchor: they share the 120×160 canvas, `studio.anchor` x 8, y 18), a
 16:9 screen on the right (208×117: a scene picture fits it uncropped), the
 source and title plates over the right two thirds of the top (x 122–456, down
 to y 106 at most: no pixel of any anchor of either channel is there), the
-subtitles over the desk under the anchor (when the channel burns them in), the
-AI line below them. No
+subtitles over the desk under the anchor when the channel burns them in, else
+the desk caption (below), the AI line below them. No
 transition sounds (the series has no 8-bit sounds). The last anchor shot's
 screen shows the logo without the sources address (`studio.screen.sources_address:
 false`): an episode is built outside hub, its sources are listed in its
@@ -849,6 +849,33 @@ rules on where and how large subtitles are drawn. `burned_in` (both news
 channels; also a profile without the field) is unchanged; any other value
 stops the build before anything is made (`frame.burns_subtitles`).
 
+**The desk caption** (coordinator, 01.12.2026, after the pilot build of
+episode 1): without burned-in subtitles the desk of an anchor shot would be an
+empty band. An episode of a series (script `series: {id, episode}`) on such a
+channel gets the series' title and the episode there, in the template's
+`studio.desk_caption` (nes-desk-wide: x 24–456, y 142–226, the 24-px font,
+white with a black outline, each line centered): the title's lines from the
+channel's `labels.json` `series.<id>` and the episode line from its `episode`
+("Episodio {episode}"), so «Gaza, historia / de un conflicto / Episodio 1».
+Scene shots have no caption: their picture fills the frame. A script whose
+series has no title in `labels.json`, or a caption longer than the rect holds
+(3 lines of 18 characters in nes-desk-wide), stops the build before TTS
+(`build.check_desk_caption`); `template validate` keeps the rect in the safe
+zone, off the AI line and off every anchor pixel in view. A channel that burns
+subtitles in, or a script that isn't an episode, gets no caption.
+
+**Serious mode keeps its colors** where the channel says `format.serious_look:
+false` (the series: every epoch has its own visual set, in each scene's
+`visual` from `series/<id>/episodes.yaml`, and a whole grey-blue episode reads
+as mass-produced). Serious mode then still reads at the serious pace and has
+no music and no transition sounds, but the pictures are asked for as in normal
+mode (no `serious` line of images.json), snapped to the template's own scene
+colors (none in nes-desk-wide: the generator's), and the studio is drawn in
+its normal colors; `package.notes` says so. Without the field (both news
+channels) serious mode mutes all three, as before (`frame.serious_look`).
+nes-desk-wide has no `image_style` of its own for the same reason: the epoch's
+look is in the scene.
+
 **The cover** is 1920×1080 PNG, the frame's own ×4 grid: YouTube takes 16:9
 thumbnails at least 640 px across, JPG or PNG, up to 50 MB (help page 72431
 and `thumbnails.set`, checked 01.12.2026; it recommends 3840×2160, which ×8
@@ -858,10 +885,10 @@ would also give).
 directory of its own, never under the repo's `channels/` (hub would pick it
 up): `series/gaza/channels/8bitnews-es/channel.yaml` with `format.aspect:
 "16:9"`, `templates: [nes-desk-wide]`, `default_template: nes-desk-wide`,
-`subtitles: srt_only` and the episode's `duration_s` (300–600). The directory
-under it is named after the channel id, so the studio side of the channel
-(`studio/channels/8bitnews-es/`: anchors, font, labels, the 16:9 safe zones
-and style) is found:
+`subtitles: srt_only`, `serious_look: false` and the episode's `duration_s`
+(300–600). The directory under it is named after the channel id, so the studio
+side of the channel (`studio/channels/8bitnews-es/`: anchors, font, labels
+with the desk caption, the 16:9 safe zones and style) is found:
 
 ```sh
 STUDIO_IMAGE_BUDGET_USD=6 STUDIO_OPENROUTER_API_KEY=... \

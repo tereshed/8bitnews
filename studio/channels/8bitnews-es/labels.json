@@ -1,7 +1,11 @@
 {
-  "$comment": "The words of the AI line in the channel's language (format.md, 'Текст в кадре'), drawn on every frame and checked by studio validate; the cover's line is \"<ai_illustration> · <ai_text>\". Optional sources_url: the address of the channel's sources page, no scheme, drawn under the logo on the last anchor shot's screen (format.md, block 7 'Финал'); without it the screen shows the logo only.",
+  "$comment": "The words of the AI line in the channel's language (format.md, 'Текст в кадре'), drawn on every frame and checked by studio validate; the cover's line is \"<ai_illustration> · <ai_text>\". Optional sources_url: the address of the channel's sources page, no scheme, drawn under the logo on the last anchor shot's screen (format.md, block 7 'Финал'); without it the screen shows the logo only. Optional series and episode: the desk caption on the anchor shots of an episode of a history series whose subtitles are not burned in (format.subtitles srt_only): the series' title by its id (script series.id), a line each, then the episode line with {episode} from script series.episode.",
   "ai_voice": "Voz IA",
   "ai_illustration": "Ilustración IA",
   "ai_text": "Texto IA",
-  "sources_url": "hub.8bitlang.org/c/8bitnews-es"
+  "sources_url": "hub.8bitlang.org/c/8bitnews-es",
+  "series": {
+    "gaza": ["Gaza, historia", "de un conflicto"]
+  },
+  "episode": "Episodio {episode}"
 }

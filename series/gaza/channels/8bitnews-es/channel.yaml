@@ -54,8 +54,12 @@ format:
   # Один голос-рассказчик на всю серию, без ротации ведущих: studio build --anchor <id> (rules.md, «Для слушателя»).
   voice: { provider: kokoro }
   # Субтитры в кадре не вшиваются (решение владельца 01.12.2026): studio пишет только subtitles.srt, его
-  # загружают в YouTube отдельным файлом (studio/README.md, «The series episode: 16:9»).
+  # загружают в YouTube отдельным файлом (studio/README.md, «The series episode: 16:9»). На столе в кадрах с
+  # рассказчиком вместо субтитров — название серии и номер эпизода (studio/channels/8bitnews-es/labels.json).
   subtitles: srt_only
+  # Серьёзный режим эпизода — ради темпа, без музыки и звуков переходов, но без серо-синего вида: у каждой эпохи
+  # свой визуальный набор (visual_set в episodes.yaml).
+  serious_look: false
 
 sources: countries/es/sources.yaml
 policy: countries/es/policy.md

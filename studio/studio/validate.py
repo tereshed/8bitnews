@@ -23,13 +23,14 @@ from .cover_title import (
     cover_text_capacity,
     worst_case_title_lines,
 )
-from .engine import logo_card
+from .engine import desk_caption_capacity, logo_card
 from .errors import TemplateValidationError
 from .frame import FrameFormat, template_frame
 from .palette import channel_palette_set, image_colors_in_palette
 from .palette import contrast_ratio as _contrast_ratio
 from .paths import TEMPLATE_SCHEMA_PATH
 from .safe_zones import common_safe_rect, rect_within, rects_intersect
+from .template_pkg import TemplatePackage
 from .text_render import text_size
 
 _MIN_CONTRAST_RATIO = 4.5  # WCAG AA for normal text, used as a simple readability floor
@@ -389,6 +390,33 @@ def validate_template(template_dir: Path, channel_id: str = "8bitnews-us", burne
             )
         if sub_rect is not None:
             problems.extend(_subtitle_box_problems(sub_rect, sub_style))
+
+    caption = data["studio"].get("desk_caption")
+    if caption is not None:
+        # Drawn on the desk of anchor shots without burned-in subtitles (engine._draw_desk_caption): in the safe
+        # zone, clear of the AI line and of everything of every anchor the desk leaves in view.
+        crect = caption["rect"]
+        if not rect_within(crect, safe_rect):
+            problems.append(f"studio.desk_caption.rect {crect} is outside the common safe zone {safe_rect} ({zones_file})")
+        if rects_intersect(crect, ai_rect):
+            problems.append(f"studio.desk_caption.rect {crect} overlaps the AI line {ai_rect}")
+        box = (crect["x"], crect["y"], crect["x"] + crect["w"], crect["y"] + crect["h"])
+        for anchor_id, anchor in anchors.items():
+            if _visible_anchor(template_dir, data, anchor, frame).crop(box).getbbox() is not None:
+                problems.append(f"studio.desk_caption.rect {crect} covers anchor {anchor_id} where nothing in front "
+                                "hides them")
+        if desk_caption_capacity(TemplatePackage(template_dir, data)) < 1:
+            problems.append(f"studio.desk_caption.rect {crect} is too low for one line at font_scale "
+                            f"{caption.get('font_scale', 1)}")
+        for key in ("color", "outline_color"):
+            if caption.get(key) and caption[key].lower() not in palette_set:
+                problems.append(f"studio.desk_caption.{key}: {caption[key]} is not in the NES palette "
+                                f"(channels/{channel_id}/palette.json)")
+        if caption.get("outline_color"):
+            ratio = _contrast_ratio(_hex_to_rgb(caption["color"]), _hex_to_rgb(caption["outline_color"]))
+            if ratio < _MIN_CONTRAST_RATIO:
+                problems.append(f"studio.desk_caption: contrast ratio {ratio:.2f} between color {caption['color']} "
+                                f"and outline_color {caption['outline_color']} is below {_MIN_CONTRAST_RATIO}")
 
     cover_rect = data.get("cover", {}).get("layout", {}).get("text_rect")
     if cover_rect is not None:
