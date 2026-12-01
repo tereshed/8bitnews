@@ -41,6 +41,8 @@ t_abs)` — same inputs always produce the same PNG bytes (`tests/test_determini
   engine (`studio/engine.py`) renders any package that validates against
   `template.schema.json`. It never branches on a template's `id`.
 - **Rendering** — every frame is drawn at the logical 270×480 resolution
+  (480×270 for a 16:9 channel: «The series episode: 16:9» below; everything
+  here holds for both frames)
   and later scaled ×4 to 1080×1920 with nearest-neighbour (`-sws_flags
   neighbor` in ffmpeg; `studio/video.py:upscale_nearest` does the pixel-
   identical thing in Python for the contact sheet). All drawing — plate
@@ -126,7 +128,8 @@ template validate` checks them against the file — and, separately, that
 none of them but the cover's (the cover has no anchor), and no layer drawn
 in front of the anchor (`front`), overlap the face of any active anchor (each `channels/8bitnews-us/anchors/<id>/manifest.json`
 `face_rect`, mapped into frame coordinates by `studio.anchor.x/y/scale`
-via `AnchorSprites.face_rect_in_frame`).
+via `AnchorSprites.face_rect_in_frame`). A 16:9 channel's rectangles are
+in `safe_zones.16x9.json` («The series episode: 16:9»).
 
 ### Subtitles
 
@@ -139,7 +142,8 @@ re-wraps each cue the same way. Both templates draw subtitles at
 читаться лучше"), white on a black plate as wide as the longest line,
 centered and bottom-aligned in `subtitles.rect` (`engine.subtitle_box`). A
 cue with a word longer than a line ("administration") drops to scale 1,
-24 characters a line, rather than break the word.
+24 characters a line, rather than break the word (a 16:9 template's scale 4
+drops one step at a time: «The series episode: 16:9»).
 
 ### Motion
 
@@ -292,8 +296,9 @@ logo; if no screen picture passes the check, a screen-sized logo card stands in)
 and a `custom` cover, with the image provider instead of reading them
 from `--assets` (key: env `STUDIO_OPENROUTER_API_KEY`; models: `config.json`
 `images`, Gemini Flash Image to draw and Gemini Flash Lite to check). The
-frame engine then snaps each picture to the 270×480 grid and the template's
-NES palette, like any scene asset.
+frame engine then snaps each picture to the 270×480 grid (480×270 for a 16:9
+template, which asks for 16:9 pictures: «The series episode: 16:9») and the
+template's NES palette, like any scene asset.
 
 **The prompt** (`studio/scene_prompt.py`, `studio/scene_images.py`) is the
 channel's style (`channels/8bitnews-us/images.json`: NES pixel art, how
@@ -752,6 +757,128 @@ Apple-silicon Mac under OrbStack the build takes about 5.5 minutes, nearly
 all of it drawing frames (Kokoro reads the 187 words in well under a
 minute). A sandbox with fewer or slower cores takes proportionally longer.
 `make studio-test` takes about 8 minutes on the same Mac.
+
+## The series episode: 16:9 (owner, 01.12.2026)
+
+The history series («Gaza, historia de un conflicto») is horizontal: episodes
+of 6–8 minutes for YouTube, not Shorts. A channel whose `channel.yaml` says
+`format.aspect: "16:9"` gets a 16:9 video; `"9:16"` (both news channels) gets
+exactly the video it always did — `tests/test_vertical_unchanged.py` holds
+the frames and the shipped files of a 9:16 build to fingerprints taken before
+this change.
+
+**The frame** (`studio/frame.py`) is chosen by `format.aspect` and nothing
+else: 9:16 is 270×480 logical px, 1080×1920 out; 16:9 is 480×270, 1920×1080
+out, ×4 nearest-neighbour like 9:16. Any other aspect stops the build before
+anything is made: `aspect '4:3' is not a frame the studio draws: it knows 9:16
+and 16:9`. The frame travels with the template (`TemplatePackage.frame`:
+template.json `aspect`, 9:16 when absent) into drawing, encoding
+(`video.encode_video_only`), the cover and the keyframes; a template drawn for
+the other frame stops the build before TTS. `studio validate` takes the frame
+from the channel's profile: `format` expects 1920x1080 30fps H.264+AAC,
+`keyframes_grid` the 480×270 grid (the cover too), `template_valid` a template
+of the channel's frame.
+
+**The template** `templates/nes-desk-wide` (480×270, `aspect: "16:9"`) is
+nes-desk's studio in the wide frame: the same plain wall and desk
+(`scripts/generate_assets.py nes-desk-wide` draws them; license in
+`assets/LICENSE.txt`, CC0-1.0 like the transition sounds), the anchor on the
+left (any anchor: they share the 120×160 canvas, `studio.anchor` x 24, y 18), a
+16:9 screen on the right (208×117: a scene picture fits it uncropped), the
+source and title plates over the right two thirds of the top (x 152–456), the
+subtitles over the desk under the anchor, the AI line below them. No
+transition sounds (the series has no 8-bit sounds). The last anchor shot's
+screen shows the logo without the sources address (`studio.screen.sources_address:
+false`): an episode is built outside hub, its sources are listed in its
+description, not on the channel's sources page.
+
+**Text twice as large.** A 16:9 frame is 480 logical pixels across a phone
+held upright, 9:16 is 270: to read at least as large, text is drawn at twice
+the 9:16 size. `text_scale: 2` draws the plates, the AI line and the sources
+address in the 16-px font (padding, line pitch and gaps double too; 18
+characters a plate line, the title 2 lines, the source 3), the subtitles are
+`font_scale` 4 (32 px, 12 characters a line, 2 lines, like 9:16's 12 at 16
+px), the cover title `font_scale` 3 (24 px, 17 characters, 3 lines). `studio
+template validate` holds a 16:9 template to at least `text_scale` 2 and
+subtitle `font_scale` 4 (`FrameFormat.min_text_scale`, `min_subtitle_scale`).
+A cue with a word longer than its line now drops one scale at a time, the line
+as wide (16:9: 3, 16 characters; then 2, 24; then 1), not straight to the
+8-px font; at 9:16's scale 2 that is scale 1, 24 characters, as before.
+
+**Subtitles off the anchor.** `studio template validate` now also refuses a
+`subtitles.rect` over any pixel of any active anchor that the layers in front
+(the desk) leave in view (`validate._visible_anchor`), not only over the face:
+in nes-desk-wide the desk's top edge (y 132) is above the subtitle rect (y
+138), so everything of the anchor in view is above every subtitle. Both 9:16
+templates already pass it.
+
+**Safe zones and the picture style are the frame's own files**:
+`channels/<id>/safe_zones.16x9.json` (SMPTE ST 2046-1 safe title area, 90%
+of width and height: logical x 24–456, y 14–256; YouTube publishes no safe
+zone for an organic horizontal video) and `channels/8bitnews-es/images.16x9.json`
+(the channel's style, people and prohibitions word for word; "{frame}" is
+"horizontal 16:9", the titles take the top quarter). `FrameFormat.channel_file`
+names them; a channel without them fails with the file's path.
+
+**Pictures in 16:9.** With `--images openrouter` a 16:9 template asks for
+every scene picture (and a custom cover) in 16:9 and for the screen behind
+the anchor in the screen's shape (208×117 is 16:9 too); the vision check is
+the same. A reply turned the other way (a 9:16 picture for 16:9, or the
+reverse) is unusable and drawn again (`scene_images._near_aspect`). Gemini
+Flash Image answers 16:9 with 1376×768 (test, 01.12.2026); the engine fits it
+to the 480×270 grid like any scene asset.
+
+**The cover** is 1920×1080 PNG, the frame's own ×4 grid: YouTube takes 16:9
+thumbnails at least 640 px across, JPG or PNG, up to 50 MB (help page 72431
+and `thumbnails.set`, checked 01.12.2026; it recommends 3840×2160, which ×8
+would also give).
+
+**Building an episode.** Newsroom passes the series' own channel profile in a
+directory of its own, never under the repo's `channels/` (hub would pick it
+up): `<series>/8bitnews-es/channel.yaml` with `format.aspect: "16:9"`,
+`templates: [nes-desk-wide]`, `default_template: nes-desk-wide` and the
+episode's `duration_s` (300–600). The directory under it is named after the
+channel id, so the studio side of the channel (`studio/channels/8bitnews-es/`:
+anchors, font, labels, the 16:9 safe zones and style) is found:
+
+```sh
+STUDIO_IMAGE_BUDGET_USD=6 STUDIO_OPENROUTER_API_KEY=... \
+python -m studio build --script episode-1.json --channel 8bitnews-es \
+  --channels-dir <series> --anchor m1 --images openrouter --out out/episode-1
+```
+
+(in Docker: the `make studio-demo` line with these arguments and `-e
+STUDIO_IMAGE_BUDGET_USD=6 -e STUDIO_OPENROUTER_API_KEY`).
+
+- **One voice for the whole series:** pass the same `--anchor` to every
+  episode (`m1`, voice `em_santa`; `w1` is `ef_dora`, `m7` `em_alex`). Without
+  it, `studio build` picks the anchor by a hash of the script
+  (`channel_assets.pick_anchor`), so episodes would change voice; with it,
+  `package.anchor` is `{"id": "m1", "chosen_by": "argument"}` and the voice
+  is that anchor's (`tests/test_frame_wide.py`). No code change was needed.
+- **The picture budget:** `STUDIO_IMAGE_BUDGET_USD` (default 2) is read by
+  `OpenRouterClient` when the build starts; once that much is spent the next
+  paid request fails the build ("image budget exhausted"), cached pictures
+  still come free. An episode has 30–40 pictures at about $0.068 each with its
+  check (a 16:9 picture and its check cost the same as a 9:16 one), plus
+  redraws: set it to 6. `newsroom/tools/video_build.py` hands its container
+  the value of its own environment (2 when unset).
+- **The script contract** (`newsroom/contracts/script.schema.json`: at most
+  180 s and 14 scenes) is newsroom's; until the series raises it, `studio build`
+  refuses a longer script at its first step.
+- **Music:** a video over 60 s with music also gets `video_no_music.mp4`; the
+  pilot has none (`music.enabled: false`).
+
+**Time and memory** (measured 01.12.2026: Apple M4 Pro, Docker under OrbStack
+with 8 CPUs and 9.8 GB, the studio image, Kokoro voice `em_santa`, pictures
+from `--assets`): a 7-minute episode (422 s, 42 scenes, 1,014 words, 12,668
+frames) builds in 8 min 40 s; its largest process takes 2.0 GB and the whole
+build 2.2 GB at its peak; frames/ holds about 290 MB of PNGs until the build
+ends, and the package is 32 MB (video.mp4 19 MB). A 100-s test episode took
+about 2.5 min and 1.7 GB. Drawing pictures with `--images` adds the
+provider's time. A sandbox with fewer or slower cores takes proportionally
+longer: a 7-minute episode can outrun `STUDIO_COMMAND_TIMEOUT_S` (1800 s) of
+`newsroom/tools/video_build.py`, so the pilot builds on the Mac.
 
 ## Known gaps
 
