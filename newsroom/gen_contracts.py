@@ -161,7 +161,7 @@ risk_issue = {
             "summary": {"type": "string", "minLength": 10}}},
         "scenario": {"type": "string", "minLength": 10, "description": "Who could do what: lawsuit, fine, strike, removal, demonetization, reach limit"},
         "fix": {"type": "string", "minLength": 5, "description": "Concrete rewording or action; 'none' only for low severity"},
-        "fix_owner": {"enum": ["script", "video", "editor", "none"]},
+        "fix_owner": {"enum": ["script", "video", "editor", "research", "none"]},
     },
 }
 disclosure = {
@@ -395,8 +395,9 @@ sc = schema("script",
      "template": {"type": "string", "minLength": 1,
                   "description": "Only when the experiment variant pins a template; otherwise omitted and Video takes "
                                  "the template from hub template_pick (docs/architecture.md, Templates)"},
-     "duration_s": {"type": "integer", "minimum": 15, "maximum": 180,
-                    "description": "Planned length; the channel range is in channel.yaml"},
+     "duration_s": {"type": "integer", "minimum": 15, "maximum": 600,
+                    "description": "Planned length; the channel range in channel.yaml decides (news: 45-65 s). "
+                                   "The ceiling 600 is for a history-series episode (series/<id>/)"},
      "word_count": {"type": "integer", "minimum": 1, "description": "Sum of scene word_count"},
      "serious_mode": {"type": "boolean", "description": "Deaths, violence, terror, disasters: see format.md"},
      "serious_reason": {"type": "string"},
@@ -404,7 +405,7 @@ sc = schema("script",
      "music": {"$ref": "#/$defs/music"},
      "pronunciations": {"type": "array", "items": {"type": "object", "required": ["text", "say"], "properties": {
          "text": str1, "say": {"type": "string", "minLength": 1, "description": "How to say it, per the channel's format.md: a respelling on the US channel ('ess-EYE-lee'), plain Spanish spelling on the ES channel ('Tramp')"}}}},
-     "scenes": {"type": "array", "minItems": 4, "maxItems": 14, "items": {"$ref": "#/$defs/scene"},
+     "scenes": {"type": "array", "minItems": 4, "maxItems": 48, "items": {"$ref": "#/$defs/scene"},
                 "prefixItems": [{"properties": {"blocks": {"contains": {"const": "hook"}}}}],
                 "description": "In order; the first scene is the hook"},
      "metadata": {"type": "object", "minProperties": 1,
@@ -423,6 +424,10 @@ sc["allOf"] = [
          {"properties": {"enabled": {"const": False}}},
          {"properties": {"mood": {"enum": ["somber", "neutral"]}, "energy": {"maximum": 2}}}]}}},
      "description": "Serious mode: no music, or a somber or neutral track at energy 1-2"},
+    {"if": {"properties": {"duration_s": {"maximum": 180}}},
+     "then": {"properties": {"scenes": {"maxItems": 14}}},
+     "description": "Up to 180 s (every news video and Short) the limit stays 14 scenes; 48 is for a longer "
+                    "history-series episode"},
 ]
 schemas["script"] = sc
 
@@ -666,7 +671,7 @@ schemas["stage_report"] = schema("stage_report",
                  "description": "Research/Script: approved by the team's reviewer or not; Legal: legal_review.verdict; "
                                 "Video: built (a video_package whose studio checks passed) or fail; QA: "
                                 "validation_report.verdict (pass / fail); missing: the expected artifact is absent"},
-     "fix_owners": {"type": "object", "propertyNames": {"enum": ["script", "video", "editor", "none"]},
+     "fix_owners": {"type": "object", "propertyNames": {"enum": ["script", "video", "editor", "research", "none"]},
                     "additionalProperties": {"type": "array", "items": str1},
                     "description": "Legal and QA: open issue ids grouped by fix_owner"},
      "platforms": {"type": "object", "additionalProperties": {"enum": ["pass", "fix_required", "exclude"]},
@@ -674,8 +679,13 @@ schemas["stage_report"] = schema("stage_report",
      "notes": {"type": "array", "items": str1}},
     {})
 
-for name, sch in schemas.items():
-    with open(out / f"{name}.schema.json", "w", encoding="utf-8") as f:
-        json.dump(sch, f, ensure_ascii=False, indent=2)
-        f.write("\n")
-print("written:", ", ".join(schemas))
+
+def render(sch: dict) -> str:
+    """The file text of one schema, exactly as committed (newsroom/tests/test_script_contract.py compares them)."""
+    return json.dumps(sch, ensure_ascii=False, indent=2) + "\n"
+
+
+if __name__ == "__main__":
+    for name, sch in schemas.items():
+        (out / f"{name}.schema.json").write_text(render(sch), encoding="utf-8")
+    print("written:", ", ".join(schemas))

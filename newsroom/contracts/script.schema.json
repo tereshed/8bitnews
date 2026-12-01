@@ -36,8 +36,8 @@
     "duration_s": {
       "type": "integer",
       "minimum": 15,
-      "maximum": 180,
-      "description": "Planned length; the channel range is in channel.yaml"
+      "maximum": 600,
+      "description": "Planned length; the channel range in channel.yaml decides (news: 45-65 s). The ceiling 600 is for a history-series episode (series/<id>/)"
     },
     "word_count": {
       "type": "integer",
@@ -86,7 +86,7 @@
     "scenes": {
       "type": "array",
       "minItems": 4,
-      "maxItems": 14,
+      "maxItems": 48,
       "items": {
         "$ref": "#/$defs/scene"
       },
@@ -467,6 +467,23 @@
         }
       },
       "description": "Serious mode: no music, or a somber or neutral track at energy 1-2"
+    },
+    {
+      "if": {
+        "properties": {
+          "duration_s": {
+            "maximum": 180
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "scenes": {
+            "maxItems": 14
+          }
+        }
+      },
+      "description": "Up to 180 s (every news video and Short) the limit stays 14 scenes; 48 is for a longer history-series episode"
     }
   ]
 }
