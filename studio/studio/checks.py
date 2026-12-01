@@ -22,7 +22,7 @@ from .config import audio_settings, check_settings, max_file_size_bytes, max_key
 from .constants import FONT_PX, FPS
 from .engine import _compose_anchor_sprite, active_plates, ai_label_text, draw_ai_label, scene_transition_duration
 from .errors import TemplateValidationError
-from .frame import SCALE, FrameFormat, channel_frame
+from .frame import SCALE, FrameFormat, burns_subtitles, channel_frame
 from .palette import hex_to_rgb
 from .scene_images import attempt_findings
 from .srt import parse_srt
@@ -262,7 +262,7 @@ def _template_dir(package_dir: Path, package: dict) -> Path:
 def _check_template_valid(package_dir: Path, package: dict, channel_profile: dict) -> dict:
     template_dir = _template_dir(package_dir, package)
     try:
-        validate_template(template_dir, package["channel_id"])
+        validate_template(template_dir, package["channel_id"], burned_subtitles=burns_subtitles(channel_profile))
     except TemplateValidationError as e:
         lines = str(e).splitlines()
         return _result("template_valid", [" ".join(lines[:2])] + lines[2:], "")

@@ -247,7 +247,7 @@ def _render_anchor_shot(
         # `sources_address: false`: a video whose sources are not on the channel's sources page (an episode of a
         # series built outside hub lists them in its description) shows the logo alone.
         address = assets.labels.sources_url if screen.get("sources_address", True) else None
-        content = _logo_card(assets.logo, screen["w"], screen["h"], bg, address, font, _text_color_on(bg, palette))
+        content = logo_card(assets.logo, screen["w"], screen["h"], bg, address, font, _text_color_on(bg, palette))
     if screen.get("border_color"):
         b = SCREEN_BORDER_PX
         ImageDraw.Draw(frame).rectangle(
@@ -308,7 +308,7 @@ def _text_color_on(bg: tuple[int, int, int], palette: Palette) -> tuple[int, int
     return max((hex_to_rgb(c) for c in palette.hex_colors), key=lambda c: contrast_ratio(c, bg))
 
 
-def _logo_card(logo: Image.Image, w: int, h: int, bg: tuple[int, int, int], address: str | None = None,
+def logo_card(logo: Image.Image, w: int, h: int, bg: tuple[int, int, int], address: str | None = None,
                font=None, fg: tuple[int, int, int] | None = None) -> Image.Image:
     """The channel logo on the screen of the last anchor shot: whole-pixel
     scaled, centered on a plain card, with a margin -- never stretched. With
@@ -540,10 +540,12 @@ def _render_core(
     palette: Palette,
     font,
     scene_timing: SceneTiming,
+    burn_subtitles: bool = True,
 ) -> Image.Image:
-    """Renders one scene's content, plates and subtitles -- everything
-    `render_frame` needs both for the frame actually requested and for the
-    previous scene's frozen last frame a transition blends from."""
+    """Renders one scene's content, plates and subtitles (unless
+    `burn_subtitles` is off) -- everything `render_frame` needs both for the
+    frame actually requested and for the previous scene's frozen last frame a
+    transition blends from."""
     scene = _scene_data(script, scene_timing.scene_id)
     frame = _render_scene_pixels(script, scene, scene_timing, template, assets, t_abs, assets_dir, palette, font)
 
@@ -551,7 +553,7 @@ def _render_core(
     _draw_content_plates(frame, scene, plates, template, font)
 
     cue = next((c for c in scene_timing.subtitles if c.start_s <= t_abs < c.end_s), None)
-    if cue is not None:
+    if cue is not None and burn_subtitles:
         _draw_subtitle(frame, template, assets, cue.text)
     return frame.convert("RGB")
 
@@ -644,7 +646,10 @@ def render_frame(
     assets: ChannelAssets,
     t_abs: float,
     assets_dir: Path | None = None,
+    burn_subtitles: bool = True,
 ) -> Image.Image:
+    """`burn_subtitles`: draw the timeline's cues (the channel's `format.subtitles`
+    burned_in), or leave them to subtitles.srt alone (srt_only: `frame.burns_subtitles`)."""
     scene_timing = timeline.scene_at(t_abs)
     if scene_timing is None:
         return Image.new("RGB", template.frame.size, (0, 0, 0))
@@ -658,7 +663,7 @@ def render_frame(
     font = assets.font(FONT_PX * template.text_scale)  # the plates, the AI line, the sources address
 
     scene_index = timeline.scenes.index(scene_timing)
-    frame = _render_core(script, template, assets, t_abs, assets_dir, palette, font, scene_timing)
+    frame = _render_core(script, template, assets, t_abs, assets_dir, palette, font, scene_timing, burn_subtitles)
     plates = active_plates(script, scene_timing, template, t_abs)
 
     transition = _select_transition(template, scene_index) if scene_index > 0 else None
@@ -667,7 +672,8 @@ def render_frame(
     if transition is not None and transition["type"] != "cut" and duration > 0 and elapsed < duration:
         prev_timing = timeline.scenes[scene_index - 1]
         prev_t = max(prev_timing.start_s, prev_timing.end_s - 1.0 / (2 * FPS))
-        prev_frame = _render_core(script, template, assets, prev_t, assets_dir, palette, font, prev_timing)
+        prev_frame = _render_core(script, template, assets, prev_t, assets_dir, palette, font, prev_timing,
+                                  burn_subtitles)
         frame = _apply_transition(transition["type"], prev_frame, frame, elapsed / duration)
         # mid-transition both scenes are in frame: either one's real person counts
         plates |= active_plates(script, prev_timing, template, prev_t) & {"ai_illustration"}

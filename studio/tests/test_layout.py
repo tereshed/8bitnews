@@ -15,7 +15,7 @@ from studio.builtin_script import BUILTIN_SCRIPT, builtin_timeline
 from studio.channel_assets import load_channel_assets
 from studio.constants import FONT_PX
 from studio.frame import VERTICAL
-from studio.engine import _logo_card, address_lines, content_plate_boxes, render_frame, subtitle_box, subtitle_layout
+from studio.engine import address_lines, content_plate_boxes, logo_card, render_frame, subtitle_box, subtitle_layout
 from studio.errors import TemplateValidationError
 from studio.template_pkg import load_template
 from studio.text_render import draw_text
@@ -312,15 +312,15 @@ def test_an_address_part_longer_than_a_line_is_never_split(chars):
 def test_a_short_screen_gets_a_smaller_logo_and_never_text_past_the_card():
     logo = load_channel_assets("8bitnews-es").logo
     address, fg = "hub.8bitlang.org/c/8bitnews-es", (252, 252, 252)
-    card = np.asarray(_logo_card(logo, 170, 60, (0, 0, 0), address, FONT, fg).convert("RGB"))
+    card = np.asarray(logo_card(logo, 170, 60, (0, 0, 0), address, FONT, fg).convert("RGB"))
     k, top, bottom = _logo_at(card, logo)
     assert k == 1  # 4 on the 136-px screen
     _assert_lines(card[bottom:], ["hub.8bitlang.org", "/c/8bitnews-es"], fg)
     _assert_inside_margin(card)
     with pytest.raises(ValueError, match="don't fit"):
-        _logo_card(logo, 170, 50, (0, 0, 0), address, FONT, fg)
+        logo_card(logo, 170, 50, (0, 0, 0), address, FONT, fg)
     with pytest.raises(ValueError, match="longer than"):
-        _logo_card(logo, 120, 136, (0, 0, 0), address, FONT, fg)  # 13 characters a line: the host is 16
+        logo_card(logo, 120, 136, (0, 0, 0), address, FONT, fg)  # 13 characters a line: the host is 16
 
 
 def test_validate_rejects_a_plate_under_itself(nes_desk_dir, tmp_path):

@@ -152,6 +152,35 @@ def test_text_is_twice_the_vertical_size(wide):
     assert strip["h"] == 2 * ai_label_box(desk, assets.labels.line(True), assets.font(FONT_PX))["h"]
 
 
+def test_plates_hold_20_characters_a_line_and_never_cover_an_anchor(wide):
+    """The widest the plates get beside the anchor (series/gaza/rules.md takes
+    the limit from here): 20 characters a line, the title and the source 2
+    lines each, and wherever their text reaches, no pixel of any anchor of
+    either channel (not only the face)."""
+    from studio.engine import plate_lines, plate_max_lines
+    from studio.validate import _plate_extents
+
+    assert len(plate_lines(wide, "scene_title", "x" * 20)) == 1 and len(plate_lines(wide, "scene_title", "x" * 21)) == 2
+    assert plate_lines(wide, "source_plate", "Fuente: ONU, resolución 181") == ["Fuente: ONU,", "resolución 181"]
+    assert (plate_max_lines(wide, "scene_title"), plate_max_lines(wide, "source_plate")) == (2, 2)
+    extents = _plate_extents(wide.data["plates"], wide.text_scale)
+    assert max(r["y"] + r["h"] for r in extents.values()) == 106  # the titles' room: the top two fifths, x 122-456
+    for channel in ("8bitnews-es", "8bitnews-us"):
+        for anchor_id in anchor_ids(channel):
+            shown = np.asarray(_visible_anchor(wide.dir, wide.data, load_channel_assets(channel, anchor_id).anchor, WIDE))
+            for name, r in extents.items():
+                assert not shown[r["y"]:r["y"] + r["h"], r["x"]:r["x"] + r["w"]].any(), (channel, anchor_id, name)
+
+
+def test_a_layer_drawn_for_another_frame_is_refused(wide, tmp_path):
+    d = tmp_path / "nes-desk-wide"
+    shutil.copytree(wide.dir, d)
+    Image.new("RGBA", VERTICAL.size, (0, 0, 0, 0)).save(d / "assets" / "desk.png")
+    with pytest.raises(TemplateValidationError, match=r"studio.layers\[1\] \(assets/desk.png\) is 270x480 at \(0, 0\): "
+                                                       r"it does not fit the 480x270 frame of a 16:9 template"):
+        validate_template(d, "8bitnews-es")
+
+
 @pytest.mark.parametrize("edit, problem", [
     (lambda d: d.update(text_scale=1), "text_scale 1: a 16:9 frame needs at least 2"),
     (lambda d: d["subtitles"]["style"].update(font_scale=2), "subtitles.style.font_scale 2: a 16:9 frame needs at least 4"),
@@ -262,7 +291,7 @@ def test_a_wide_template_asks_for_16x9_pictures_in_the_16x9_style(wide, tmp_path
     style = load_style("8bitnews-es", WIDE)
     for prompt in client.prompts:
         assert "horizontal 16:9" in prompt and "9:16" not in prompt and style["top_room"] in prompt
-    assert "top quarter" in style["top_room"] and not any(s["fallback"] for s in report.scenes)
+    assert "top two fifths" in style["top_room"] and not any(s["fallback"] for s in report.scenes)
 
 
 def test_a_picture_turned_the_other_way_is_drawn_again(wide, tmp_path):
@@ -317,6 +346,81 @@ def test_the_wide_build_passes_every_check(wide_package):
     assert notes["keyframes_grid"].endswith("images: 1920x1080, 4x4 grid")
     assert package["template"] == "nes-desk-wide" and package["anchor"] == {"id": "m1", "chosen_by": "argument"}
     assert package["voice"]["voice_id"] == "em_santa"  # the anchor's own voice, the same in every episode
+
+
+def test_srt_only_draws_no_subtitles_but_writes_the_srt(wide_package, wide):
+    """The series channel's format.subtitles is srt_only (owner, 01.12.2026): the
+    frames carry no subtitle, subtitles.srt has every word for YouTube's caption
+    upload, and the SRT checks still run."""
+    from studio.srt import parse_srt
+    from studio.timeline import load_timeline
+
+    out, package = wide_package["out_dir"], wide_package["package"]
+    cues = parse_srt(out / package["files"]["subtitles"]["path"])
+    words = [w for s in json.loads(SHORT.read_text())["scenes"] for w in s["narration"].split()]
+    assert cues and [w for c in cues for w in c.text.split()] == words
+    checks = {c["id"]: c for c in package["validate"]["checks"]}
+    assert checks["subtitles_cover_words"]["ok"] and checks["template_valid"]["ok"]
+    assert any("format.subtitles is srt_only" in n for n in package["notes"])
+    script = json.loads((out / "script.json").read_text())
+    timeline = load_timeline(out / "timeline.json")
+    assets = load_channel_assets("8bitnews-es", "m1")
+    records = json.loads((out / "timeline.json").read_text())["keyframes"]
+    with_cue = 0
+    for kf in records:
+        shipped = np.asarray(Image.open(out / kf["path"]).convert("RGB"))[::SCALE, ::SCALE]
+        bare = np.asarray(render_frame(script, timeline, wide, assets, kf["t_s"], wide_package["assets"], burn_subtitles=False))
+        burned = np.asarray(render_frame(script, timeline, wide, assets, kf["t_s"], wide_package["assets"]))
+        assert (shipped == bare).all(), kf["path"]
+        with_cue += not (bare == burned).all()
+    assert with_cue >= 4  # a subtitle would have been drawn on these, and isn't
+
+
+def test_srt_only_needs_no_room_for_subtitles_in_the_template(wide, tmp_path):
+    """For a channel that burns none in, the rules on where the subtitles are
+    drawn don't stop the build: here a subtitle rect over the anchor."""
+    d = tmp_path / "nes-desk-wide"
+    shutil.copytree(wide.dir, d)
+    data = json.loads((d / "template.json").read_text())
+    data["subtitles"]["rect"].update(y=40)
+    (d / "template.json").write_text(json.dumps(data))
+    validate_template(d, "8bitnews-es", burned_subtitles=False)
+    with pytest.raises(TemplateValidationError, match="covers anchor"):
+        validate_template(d, "8bitnews-es")
+
+
+@pytest.mark.parametrize("mode, burns", [("burned_in", True), ("srt_only", False), (None, True)])
+def test_format_subtitles_says_whether_they_are_burned_in(mode, burns):
+    from studio.frame import burns_subtitles
+
+    fmt = {"aspect": "16:9"} if mode is None else {"aspect": "16:9", "subtitles": mode}
+    assert burns_subtitles({"format": fmt}) is burns
+
+
+def test_an_unknown_subtitles_mode_fails_the_build_before_anything_is_made(tmp_path):
+    with pytest.raises(BuildError, match=r"format.subtitles 'open_captions': the studio knows burned_in and srt_only"):
+        build_package(SHORT, "8bitnews-es", tmp_path / "out", tts_name="stub",
+                      channels_dir=_wide_channels(tmp_path, subtitles="open_captions"))
+    assert not list((tmp_path / "out").iterdir())
+
+
+def test_the_series_profile_passes_the_channel_schema_and_asks_for_this_format():
+    """series/gaza/channels/8bitnews-es/channel.yaml (newsroom, PR #78) against
+    channels/channel.schema.json, and what studio takes from it."""
+    import jsonschema
+    import yaml
+
+    from studio import repo
+    from studio.frame import burns_subtitles
+
+    root = repo.repo_root()
+    profile = repo.load_channel_profile("8bitnews-es", channels_dir=root / "series" / "gaza" / "channels")
+    schema = json.loads((root / "channels" / "channel.schema.json").read_text())
+    jsonschema.Draft202012Validator(schema).validate(profile)
+    assert profile == yaml.safe_load((root / "series/gaza/channels/8bitnews-es/channel.yaml").read_text())
+    assert channel_frame(profile) is WIDE and not burns_subtitles(profile)
+    assert _resolve_template_dir(None, json.loads(SHORT.read_text()), profile) == TEMPLATES_DIR / "nes-desk-wide"
+    assert (profile["format"]["duration_s"]["min"], profile["format"]["duration_s"]["max"]) == (300, 600)
 
 
 def test_the_wide_video_and_images_are_1920x1080(wide_package):
@@ -374,6 +478,23 @@ def test_studio_validate_holds_the_package_to_the_channels_frame(wide_package):
     assert "expected {'width': 1080, 'height': 1920" in failed["format"]
     assert "1920x1080, expected 1080x1920" in failed["keyframes_grid"]
     assert "drawn for a 16:9 frame, the channel's format.aspect is 9:16" in failed["template_valid"]
+
+
+def test_studio_takes_an_episode_script_that_names_its_series(tmp_path):
+    """The contract (newsroom, PR #78) gives a script with `series` 600 s and 48
+    scenes; `studio build` reads it with that contract, without one the news limits."""
+    from studio.build import _load_script_validated
+
+    script = json.loads(SHORT.read_text())
+    first, *middle, last = script["scenes"]
+    scenes = [first] + [dict(s, id=f"S{i + 2}") for i, s in enumerate(middle * 20)] + [dict(last, id="S42")]
+    episode = dict(script, scenes=scenes, duration_s=420, series={"id": "gaza", "episode": 1})
+    (tmp_path / "episode.json").write_text(json.dumps(episode))
+    assert len(_load_script_validated(tmp_path / "episode.json")["scenes"]) == 42
+    del episode["series"]
+    (tmp_path / "news.json").write_text(json.dumps(episode))
+    with pytest.raises(BuildError, match="failed script.schema.json validation"):
+        _load_script_validated(tmp_path / "news.json")
 
 
 def test_an_episode_length_passes_the_series_channels_range():

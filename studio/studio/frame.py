@@ -8,7 +8,8 @@ it is encoded to (×SCALE, nearest neighbour). The channel's `format.aspect`
 
 Everything that depends on the frame's size -- drawing, encoding, the cover,
 the checks, the safe zones and the picture style -- takes it from here; there
-is no frame size anywhere else."""
+is no frame size anywhere else. So does whether the subtitles are drawn in the
+frame at all (`format.subtitles`, `burns_subtitles`)."""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -80,3 +81,20 @@ def channel_frame(channel_profile: dict) -> FrameFormat:
 def template_frame(template_data: dict) -> FrameFormat:
     """The frame a template is drawn for: template.json `aspect`, 9:16 when absent."""
     return frame_format(template_data.get("aspect", VERTICAL.aspect))
+
+
+BURNED_IN = "burned_in"
+SRT_ONLY = "srt_only"
+SUBTITLE_MODES = (BURNED_IN, SRT_ONLY)
+
+
+def burns_subtitles(channel_profile: dict) -> bool:
+    """The channel's `format.subtitles`: "burned_in" (the news channels: drawn
+    in the frame and written to subtitles.srt) or "srt_only" (the series
+    episode, owner 01.12.2026: only subtitles.srt, uploaded to YouTube as a
+    caption file; nothing drawn). A profile without it burns them in, as the
+    studio always did; any other value is a BuildError."""
+    mode = channel_profile.get("format", {}).get("subtitles", BURNED_IN)
+    if mode not in SUBTITLE_MODES:
+        raise BuildError(f"format.subtitles {mode!r}: the studio knows {' and '.join(SUBTITLE_MODES)}")
+    return mode == BURNED_IN

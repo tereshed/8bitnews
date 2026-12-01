@@ -104,10 +104,14 @@ def load_style(channel_id: str, frame: FrameFormat) -> dict:
 
 
 def _near_aspect(size: tuple[int, int], aspect: str) -> bool:
-    """Not a picture turned the other way: the frame engine center-crops what
-    is off (a square picture for a 9:16 frame, a 9:16 one for a 5:4 screen), but
-    a 9:16 picture in a 16:9 frame, or the reverse, would lose two thirds of
-    itself. More than 2.5 times wider or taller than `aspect` is unusable."""
+    """For a 16:9 picture (the episode's frame and screen), not one turned the
+    other way: the frame engine center-crops what is a little off (a square
+    picture), but a 9:16 picture in a 16:9 frame would lose two thirds of
+    itself, so more than 2.5 times taller than asked for is unusable. Any other
+    aspect -- the 9:16 news video and its screens -- takes every picture and
+    crops it, as before the 16:9 frame (its output must not change)."""
+    if aspect != "16:9":
+        return True
     w, h = (int(n) for n in aspect.split(":"))
     want, got = w / h, size[0] / size[1]
     return max(want, got) / min(want, got) <= 2.5

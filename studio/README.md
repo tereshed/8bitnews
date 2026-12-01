@@ -99,7 +99,7 @@ shown, kept separate from pixel drawing so it is unit-testable
   the source on top, the title under it, the title alone at the top.
 - **The sources address** (format.md block 7 «Финал»: the address of the
   sources page in the frame; QA and Legal, 16.11) — on the screen of the
-  last anchor shot, under the logo (`engine._logo_card`), when the channel's
+  last anchor shot, under the logo (`engine.logo_card`), when the channel's
   `labels.json` has `sources_url`, without a scheme. It is the channel's
   sources index, `hub.8bitlang.org/c/<channel id>`, not the video's own
   `/s/<code>` page: that code comes from the hub release, which exists only
@@ -783,10 +783,12 @@ of the channel's frame.
 nes-desk's studio in the wide frame: the same plain wall and desk
 (`scripts/generate_assets.py nes-desk-wide` draws them; license in
 `assets/LICENSE.txt`, CC0-1.0 like the transition sounds), the anchor on the
-left (any anchor: they share the 120×160 canvas, `studio.anchor` x 24, y 18), a
+left (any anchor: they share the 120×160 canvas, `studio.anchor` x 8, y 18), a
 16:9 screen on the right (208×117: a scene picture fits it uncropped), the
-source and title plates over the right two thirds of the top (x 152–456), the
-subtitles over the desk under the anchor, the AI line below them. No
+source and title plates over the right two thirds of the top (x 122–456, down
+to y 106 at most: no pixel of any anchor of either channel is there), the
+subtitles over the desk under the anchor (when the channel burns them in), the
+AI line below them. No
 transition sounds (the series has no 8-bit sounds). The last anchor shot's
 screen shows the logo without the sources address (`studio.screen.sources_address:
 false`): an episode is built outside hub, its sources are listed in its
@@ -795,8 +797,8 @@ description, not on the channel's sources page.
 **Text twice as large.** A 16:9 frame is 480 logical pixels across a phone
 held upright, 9:16 is 270: to read at least as large, text is drawn at twice
 the 9:16 size. `text_scale: 2` draws the plates, the AI line and the sources
-address in the 16-px font (padding, line pitch and gaps double too; 18
-characters a plate line, the title 2 lines, the source 3), the subtitles are
+address in the 16-px font (padding, line pitch and gaps double too), the
+subtitles are
 `font_scale` 4 (32 px, 12 characters a line, 2 lines, like 9:16's 12 at 16
 px), the cover title `font_scale` 3 (24 px, 17 characters, 3 lines). `studio
 template validate` holds a 16:9 template to at least `text_scale` 2 and
@@ -805,28 +807,47 @@ A cue with a word longer than its line now drops one scale at a time, the line
 as wide (16:9: 3, 16 characters; then 2, 24; then 1), not straight to the
 8-px font; at 9:16's scale 2 that is scale 1, 24 characters, as before.
 
+**Plate text in nes-desk-wide: 20 characters a line, the title (`on_screen_text`)
+2 lines, the source (`source_plate`) 2 lines** — not 9:16's 23 and 3 lines
+(format.md): at the 16-px font 23 characters need 380 px, and the plates would
+reach over the anchor beside them. The series' rules take this limit; text that
+doesn't fit stops the build before TTS (`build.check_plate_text`), as in 9:16.
+
 **Subtitles off the anchor.** `studio template validate` now also refuses a
 `subtitles.rect` over any pixel of any active anchor that the layers in front
 (the desk) leave in view (`validate._visible_anchor`), not only over the face:
 in nes-desk-wide the desk's top edge (y 132) is above the subtitle rect (y
 138), so everything of the anchor in view is above every subtitle. Both 9:16
-templates already pass it.
+templates already pass it. Every PNG layer of `studio.layers` must also fit the
+template's frame at its place: a 270×480 layer in a 16:9 template is an error.
 
 **Safe zones and the picture style are the frame's own files**:
 `channels/<id>/safe_zones.16x9.json` (SMPTE ST 2046-1 safe title area, 90%
 of width and height: logical x 24–456, y 14–256; YouTube publishes no safe
 zone for an organic horizontal video) and `channels/8bitnews-es/images.16x9.json`
 (the channel's style, people and prohibitions word for word; "{frame}" is
-"horizontal 16:9", the titles take the top quarter). `FrameFormat.channel_file`
+"horizontal 16:9", the titles take the top two fifths of the frame, above all its
+right two thirds). `FrameFormat.channel_file`
 names them; a channel without them fails with the file's path.
 
 **Pictures in 16:9.** With `--images openrouter` a 16:9 template asks for
 every scene picture (and a custom cover) in 16:9 and for the screen behind
 the anchor in the screen's shape (208×117 is 16:9 too); the vision check is
-the same. A reply turned the other way (a 9:16 picture for 16:9, or the
-reverse) is unusable and drawn again (`scene_images._near_aspect`). Gemini
+the same. A reply turned the other way (a 9:16 picture for 16:9) is
+unusable and drawn again (`scene_images._near_aspect`); only a 16:9 request
+does that: a 9:16 scene takes any picture and center-crops it, as before. Gemini
 Flash Image answers 16:9 with 1376×768 (test, 01.12.2026); the engine fits it
 to the 480×270 grid like any scene asset.
+
+**Subtitles only as a file** (owner, 01.12.2026): the series channel's
+`format.subtitles` is `srt_only`. The studio then draws no subtitle in the
+frame and writes `subtitles.srt` as always, cut into cues by the template's
+`subtitles.style` like the burned-in ones, for YouTube's caption upload; the
+`subtitles_cover_words` check still holds it to the words, `package.notes`
+says so, and `template validate` (the `template_valid` check) leaves out its
+rules on where and how large subtitles are drawn. `burned_in` (both news
+channels; also a profile without the field) is unchanged; any other value
+stops the build before anything is made (`frame.burns_subtitles`).
 
 **The cover** is 1920×1080 PNG, the frame's own ×4 grid: YouTube takes 16:9
 thumbnails at least 640 px across, JPG or PNG, up to 50 MB (help page 72431
@@ -835,16 +856,18 @@ would also give).
 
 **Building an episode.** Newsroom passes the series' own channel profile in a
 directory of its own, never under the repo's `channels/` (hub would pick it
-up): `<series>/8bitnews-es/channel.yaml` with `format.aspect: "16:9"`,
-`templates: [nes-desk-wide]`, `default_template: nes-desk-wide` and the
-episode's `duration_s` (300–600). The directory under it is named after the
-channel id, so the studio side of the channel (`studio/channels/8bitnews-es/`:
-anchors, font, labels, the 16:9 safe zones and style) is found:
+up): `series/gaza/channels/8bitnews-es/channel.yaml` with `format.aspect:
+"16:9"`, `templates: [nes-desk-wide]`, `default_template: nes-desk-wide`,
+`subtitles: srt_only` and the episode's `duration_s` (300–600). The directory
+under it is named after the channel id, so the studio side of the channel
+(`studio/channels/8bitnews-es/`: anchors, font, labels, the 16:9 safe zones
+and style) is found:
 
 ```sh
 STUDIO_IMAGE_BUDGET_USD=6 STUDIO_OPENROUTER_API_KEY=... \
 python -m studio build --script episode-1.json --channel 8bitnews-es \
-  --channels-dir <series> --anchor m1 --images openrouter --out out/episode-1
+  --channels-dir "$STUDIO_REPO_ROOT/series/gaza/channels" --anchor m1 --images openrouter \
+  --out out/episode-1
 ```
 
 (in Docker: the `make studio-demo` line with these arguments and `-e
@@ -863,9 +886,10 @@ STUDIO_IMAGE_BUDGET_USD=6 -e STUDIO_OPENROUTER_API_KEY`).
   check (a 16:9 picture and its check cost the same as a 9:16 one), plus
   redraws: set it to 6. `newsroom/tools/video_build.py` hands its container
   the value of its own environment (2 when unset).
-- **The script contract** (`newsroom/contracts/script.schema.json`: at most
-  180 s and 14 scenes) is newsroom's; until the series raises it, `studio build`
-  refuses a longer script at its first step.
+- **The script contract** is newsroom's (`newsroom/contracts/script.schema.json`):
+  an episode's script names its series (`series: {id, episode}`) and gets up to
+  600 s and 48 scenes; without it a script keeps the news limits, 180 s and 14
+  scenes, and `studio build` refuses a longer one at its first step.
 - **Music:** a video over 60 s with music also gets `video_no_music.mp4`; the
   pilot has none (`music.enabled: false`).
 

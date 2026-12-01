@@ -60,7 +60,7 @@ from .engine import (
 from .cover_title import COVER_LAYOUTS, cover_font_px, cover_title_layout, fit_cover_title
 from .errors import BuildError
 from .experiments import music_arm, music_left_out
-from .frame import channel_frame
+from .frame import burns_subtitles, channel_frame
 from .music import choose_music
 from .palette import hex_to_rgb
 from .paths import TEMPLATES_DIR
@@ -536,6 +536,7 @@ def build_package(
     script = _load_script_validated(script_path)
     channel_profile = repo.load_channel_profile(channel_id, channels_dir=channels_dir)
     video_frame = channel_frame(channel_profile)  # format.aspect: 9:16 or 16:9, anything else stops here
+    burn_subtitles = burns_subtitles(channel_profile)  # format.subtitles: burned_in or srt_only, likewise
     serious = bool(script.get("serious_mode"))
 
     template_dir = _resolve_template_dir(template_dir_arg, script, channel_profile)
@@ -678,7 +679,7 @@ def build_package(
     keyframe_records = []
     for i in range(n_frames):
         t = i / FPS
-        frame = render_frame(script, timeline, template, assets, t, assets_dir)
+        frame = render_frame(script, timeline, template, assets, t, assets_dir, burn_subtitles)
         frame.save(frames_dir / f"frame_{i:06d}.png")
         for scene_id, kind in keyframe_targets.get(i, []):
             kf_path = keyframes_dir / f"{scene_id}_{kind}.png"
@@ -764,6 +765,9 @@ def build_package(
         if script["music"].get("cue"):
             extra_notes.append("script.music.cue is not followed: the studio fades the track in and out and ducks "
                                "it under every phrase")
+    if not burn_subtitles:
+        extra_notes.append("subtitles are not burned in (the channel's format.subtitles is srt_only): subtitles.srt "
+                           "goes to YouTube as the caption file")
     if serious and template_has_sounds(template):
         extra_notes.append("serious mode: the template's transition sounds were left out (format.md)")
 

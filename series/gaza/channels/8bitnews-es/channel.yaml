@@ -53,7 +53,9 @@ format:
   default_template: nes-desk-wide
   # Один голос-рассказчик на всю серию, без ротации ведущих: studio build --anchor <id> (rules.md, «Для слушателя»).
   voice: { provider: kokoro }
-  subtitles: burned_in
+  # Субтитры в кадре не вшиваются (решение владельца 01.12.2026): studio пишет только subtitles.srt, его
+  # загружают в YouTube отдельным файлом (studio/README.md, «The series episode: 16:9»).
+  subtitles: srt_only
 
 sources: countries/es/sources.yaml
 policy: countries/es/policy.md

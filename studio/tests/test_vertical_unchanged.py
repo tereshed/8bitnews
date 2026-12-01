@@ -1,9 +1,16 @@
-"""The 9:16 news video is not changed by the 16:9 frame (studio/studio/frame.py):
-the frames the engine draws, and what a build ships -- the cover, the
-keyframes, the subtitles, the timeline -- are pixel for pixel and byte for
-byte what they were before the frame became a format (origin/main 369e6f3,
-01.12.2026). The fingerprints below were taken from that commit; a change to
-any of them is a change to every news video, never a side effect.
+"""The 9:16 news video is not changed by the 16:9 frame (studio/studio/frame.py)
+nor by `format.subtitles` (burned_in, as the news channels say): the frames
+the engine draws, and what a build ships -- the cover, the keyframes, the
+subtitles, the timeline, the notes -- are pixel for pixel and byte for byte
+what they were before the frame became a format (origin/main 02760a5,
+01.12.2026; studio/ there is as on 369e6f3). The fingerprints below were taken
+from that commit; a change to any of them is a change to every news video,
+never a side effect.
+
+Two builds: short.json as it is (no pictures: the template's placeholder
+cards), and with pictures of every shape a scene gets -- 16:9, 1:1, 4:5 (the
+screen behind the anchor), 9:16 -- and a 3:2 custom cover, so how a picture is
+cropped, fitted and snapped is held too.
 
 Pixels are compared, not PNG bytes, so another zlib can't fail the test; the
 video's pixels are held to the keyframes by `video_matches_keyframes`.
@@ -23,6 +30,11 @@ from studio.engine import render_frame
 from studio.paths import TEMPLATES_DIR
 from studio.template_pkg import load_template
 
+FIXTURES_DIR = Path(__file__).resolve().parent / "fixtures"
+
+UNMATCHED_HINT_NOTE = ("pronunciation hint 'Pixel Council' matched no narration word and was not applied "
+                       "(a hint matches whole words in the same case, with no punctuation inside a phrase)")
+
 GOLDEN_FRAMES = {
     "nes-desk/8bitnews-us/normal": "7dd8fb1e3e3104a8eed0e484365c1a45468c8b284d645a840905c1a7bd7de3b8",
     "nes-desk/8bitnews-us/serious": "6b0bc23787afd9ae86428cd87aac2d9baec7356269e25e657d0cc682335cbae0",
@@ -38,6 +50,8 @@ GOLDEN_BUILD = {
     "render": [1080, 1920],
     "format_note": "1080x1920 30fps H.264+AAC",
     "grid_note": "9 images: 1080x1920, 4x4 grid",
+    "cover_record": {"frame": "S1", "layout": "bottom", "picture": "template"},
+    "notes": [UNMATCHED_HINT_NOTE],
     "cover": "783f1e69e1631bc3d445f5136b57cd5c3bf1dd8011f359bfa531e36faf69e3a4",
     "subtitles": "1c8f4beda8f298a0c3f39ade0c3bf652e1743cc3828ea2bac8ff3ea14116f15a",
     "timeline": "aaf3b87fadc67a778065327838c809a2876e6b752d5e7d76dc38b07db6d4493b",
@@ -49,6 +63,27 @@ GOLDEN_BUILD = {
     "keyframes/S3_mid.png": "a966d45198b4303159a70618566ade187b3addeab9b82294f296a975dae5eaaf",
     "keyframes/S4_first.png": "b198de8e4d0954ae37bfe34ebf9f5844b0b420f87c5064e996dfb33e1f5d2b7f",
     "keyframes/S4_mid.png": "b198de8e4d0954ae37bfe34ebf9f5844b0b420f87c5064e996dfb33e1f5d2b7f",
+}
+
+GOLDEN_PICTURES_BUILD = {
+    "render": [1080, 1920],
+    "format_note": "1080x1920 30fps H.264+AAC",
+    "grid_note": "11 images: 1080x1920, 4x4 grid",
+    "cover_record": {"frame": "custom", "layout": "bottom", "picture": "custom"},
+    "notes": [UNMATCHED_HINT_NOTE],
+    "cover": "25bfb653263ade78d97f24ec475cc3a72f0cd72fb60645e0d35f4af87a9448d3",
+    "subtitles": "08cb39c2dd1670dfaae2bd535d14bfc26de8afe9e0db268b39a55dc619c0e49b",
+    "timeline": "0aac7173cbd92dc7391f849555244a7df02d0e0d79414ce09135389235e330a5",
+    "keyframes/S1_first.png": "b6d1a6fd06cd71b82066503854d569d2c4e45036b37756673bacc7e16abd7c35",
+    "keyframes/S1_mid.png": "06240f22e8a5ae6da29066d98f608842c54ea3f0fd6e52a18cf0e5641049ad7f",
+    "keyframes/S2_first.png": "372de198bda2d5e6141c260be03d45b96e1247201a609e2a41b2d19298cf0f92",
+    "keyframes/S2_mid.png": "dc955ea7b8cbaade0ff82363477d71ca44ec6b694f05763ed85e87cf762531de",
+    "keyframes/S3_first.png": "f0850a449e693f1c74659da1cf38dc2dec1239d34883d756ba42f72c9f027cd4",
+    "keyframes/S3_mid.png": "dc8bfde983dc5417539865948baae7bae6ea42f6f68d4e3777665e118577e5b9",
+    "keyframes/S4_first.png": "c14a6496109c17898282d3222b1218e5b5ddb561a5cb8e583440a88b50c60336",
+    "keyframes/S4_mid.png": "4afa2b606525aef1a6b4a6dfeb8502d2010fea05ddfd586b9ed7aaee6d0be77e",
+    "keyframes/S5_first.png": "1d393b5a8ce45a38dcb904883bd41784d0218bc80709ebaee748c55d2189a4ba",
+    "keyframes/S5_mid.png": "d30607334db3a8e2ae9d5a166527efac424e3b67e94ac3643d8f62039fa1231a",
 }
 
 
@@ -77,11 +112,12 @@ def frame_fingerprints() -> dict:
 
 
 def build_fingerprints(out_dir: Path, package: dict) -> dict:
-    """What a build of short.json ships, but video.mp4 itself (its bytes are
-    ffmpeg's: the checks hold its pixels to the keyframes)."""
+    """What a build ships, but video.mp4 itself (its bytes are ffmpeg's: the
+    checks hold its pixels to the keyframes)."""
     out = {"render": [package["render"]["width"], package["render"]["height"]],
            "format_note": next(c["note"] for c in package["validate"]["checks"] if c["id"] == "format"),
-           "grid_note": next(c["note"] for c in package["validate"]["checks"] if c["id"] == "keyframes_grid")}
+           "grid_note": next(c["note"] for c in package["validate"]["checks"] if c["id"] == "keyframes_grid"),
+           "cover_record": package["cover"], "notes": package["notes"]}
     for name in ("cover", "subtitles", "timeline"):
         path = out_dir / package["files"][name]["path"]
         out[name] = _pixels(path) if path.suffix == ".png" else hashlib.sha256(path.read_bytes()).hexdigest()
@@ -89,6 +125,41 @@ def build_fingerprints(out_dir: Path, package: dict) -> dict:
         for kf in scene["keyframes"]:
             out[kf["path"]] = _pixels(out_dir / kf["path"])
     return out
+
+
+def _picture(w: int, h: int, seed: int) -> Image.Image:
+    """Detail in every pixel (integer arithmetic only), so a crop moved by one
+    pixel or a different fit changes the fingerprint."""
+    x, y = np.arange(w)[None, :], np.arange(h)[:, None]
+    channels = np.broadcast_arrays((x * 3 + y * 5 + seed * 37) % 256, ((x // 7) * (y // 11) + seed) % 256,
+                                   ((x ^ y) + seed * 11) % 256)
+    return Image.fromarray(np.stack(channels, axis=2).astype(np.uint8))
+
+
+# Every shape a 9:16 build crops: S1's own screen picture 4:5, S2 16:9, S3 1:1, S4 9:16, the custom cover 3:2.
+PICTURES = {"S1": (800, 1000), "S2": (1344, 756), "S3": (900, 900), "S4": (756, 1344), "cover": (1200, 800)}
+
+
+def build_with_pictures(work: Path) -> tuple[Path, dict]:
+    """short.json with one more scene shot (S4) before the closing anchor (now
+    S5), a custom cover, and `--assets` with a picture of each shape (PICTURES)."""
+    from studio.build import build_package
+
+    script = json.loads((FIXTURES_DIR / "scripts" / "short.json").read_text())
+    s1, s2, s3, s4 = script["scenes"]
+    script["scenes"] = [s1, s2, s3, dict(s3, id="S4"), dict(s4, id="S5")]
+    script["word_count"] += s3["word_count"]
+    script["cover"] = {"frame": "custom", "visual": "A county office with a ballot box on the desk",
+                       "text": script["cover"]["text"]}
+    work.mkdir(parents=True, exist_ok=True)
+    (work / "script.json").write_text(json.dumps(script, indent=2))
+    assets = work / "assets"
+    assets.mkdir(exist_ok=True)
+    for seed, (name, size) in enumerate(PICTURES.items()):
+        _picture(*size, seed=seed).save(assets / f"{name}.png")
+    path = build_package(work / "script.json", "8bitnews-us", work / "out", channels_dir=FIXTURES_DIR / "channels",
+                         tts_name="stub", assets_dir=assets)
+    return work / "out", json.loads(path.read_text())
 
 
 def test_the_engine_draws_every_9x16_frame_as_before():
@@ -99,14 +170,22 @@ def test_a_9x16_build_ships_what_it_did(built_package):
     assert build_fingerprints(built_package["out_dir"], built_package["package"]) == GOLDEN_BUILD
 
 
+def test_a_9x16_build_with_pictures_of_every_shape_ships_what_it_did(tmp_path):
+    out_dir, package = build_with_pictures(tmp_path)
+    assert build_fingerprints(out_dir, package) == GOLDEN_PICTURES_BUILD
+    assert package["validate"]["passed"] and package["cover"]["picture"] == "custom"
+
+
 if __name__ == "__main__":
     import tempfile
 
     from studio.build import build_package
 
-    print(json.dumps(frame_fingerprints(), indent=4))
+    print("GOLDEN_FRAMES =", json.dumps(frame_fingerprints(), indent=4))
     with tempfile.TemporaryDirectory() as tmp:
-        fixtures = Path(__file__).resolve().parent / "fixtures"
-        path = build_package(fixtures / "scripts" / "short.json", "8bitnews-us", Path(tmp),
-                             channels_dir=fixtures / "channels", tts_name="stub")
-        print(json.dumps(build_fingerprints(Path(tmp), json.loads(path.read_text())), indent=4))
+        plain = build_package(FIXTURES_DIR / "scripts" / "short.json", "8bitnews-us", Path(tmp) / "plain",
+                              channels_dir=FIXTURES_DIR / "channels", tts_name="stub")
+        print("GOLDEN_BUILD =", json.dumps(build_fingerprints(Path(tmp) / "plain", json.loads(plain.read_text())),
+                                           indent=4, ensure_ascii=False))
+        out_dir, package = build_with_pictures(Path(tmp) / "pictures")
+        print("GOLDEN_PICTURES_BUILD =", json.dumps(build_fingerprints(out_dir, package), indent=4, ensure_ascii=False))

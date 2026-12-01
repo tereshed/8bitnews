@@ -23,7 +23,7 @@ from .cover_title import (
     cover_text_capacity,
     worst_case_title_lines,
 )
-from .engine import _logo_card
+from .engine import logo_card
 from .errors import TemplateValidationError
 from .frame import FrameFormat, template_frame
 from .palette import channel_palette_set, image_colors_in_palette
@@ -173,9 +173,11 @@ def _subtitle_box_problems(rect: dict, style: dict) -> list[str]:
     return []
 
 
-def validate_template(template_dir: Path, channel_id: str = "8bitnews-us") -> None:
+def validate_template(template_dir: Path, channel_id: str = "8bitnews-us", burned_subtitles: bool = True) -> None:
     """Raises TemplateValidationError with every problem found, or returns
-    None if the package is valid."""
+    None if the package is valid. `burned_subtitles=False` (a channel whose
+    `format.subtitles` is srt_only: nothing is drawn from `subtitles`) leaves
+    out the rules about where and how large the subtitles are drawn."""
     template_dir = Path(template_dir)
     problems: list[str] = []
 
@@ -244,7 +246,7 @@ def validate_template(template_dir: Path, channel_id: str = "8bitnews-us") -> No
     if scale < frame.min_text_scale:
         problems.append(f"text_scale {scale}: a {frame.aspect} frame needs at least {frame.min_text_scale} for the "
                         "plates and the AI line to read on a phone as large as in 9:16")
-    if sub_scale < frame.min_subtitle_scale:
+    if burned_subtitles and sub_scale < frame.min_subtitle_scale:
         problems.append(f"subtitles.style.font_scale {sub_scale}: a {frame.aspect} frame needs at least "
                         f"{frame.min_subtitle_scale} for the subtitles to read on a phone as large as in 9:16")
     assets = load_channel_assets(channel_id)
@@ -267,6 +269,16 @@ def validate_template(template_dir: Path, channel_id: str = "8bitnews-us") -> No
         """'' when `rect` clears every anchor's face, else which faces it covers."""
         hit = [f"{anchor_id} {face}" for anchor_id, face in faces.items() if rects_intersect(rect, face)]
         return ", ".join(hit)
+
+    for i, layer in enumerate(data["studio"]["layers"]):
+        path = template_dir / layer["file"]
+        if not path.is_file() or path.suffix.lower() != ".png":
+            continue
+        with Image.open(path) as img:
+            lw, lh = img.size
+        if layer["x"] < 0 or layer["y"] < 0 or layer["x"] + lw > frame.logical_w or layer["y"] + lh > frame.logical_h:
+            problems.append(f"studio.layers[{i}] ({layer['file']}) is {lw}x{lh} at ({layer['x']}, {layer['y']}): it "
+                            f"does not fit the {frame.logical_w}x{frame.logical_h} frame of a {frame.aspect} template")
 
     parallax = next((p for p in data.get("motion_presets", []) if p.get("type") == "parallax"), None)
     for i, layer in enumerate(data["studio"]["layers"]):
@@ -351,7 +363,7 @@ def validate_template(template_dir: Path, channel_id: str = "8bitnews-us") -> No
                 f"{plate['bg_color']} and text_color {plate['text_color']} is below {_MIN_CONTRAST_RATIO}"
             )
 
-    sub_rect = data.get("subtitles", {}).get("rect")
+    sub_rect = data.get("subtitles", {}).get("rect") if burned_subtitles else None
     if sub_rect is not None:
         if not rect_within(sub_rect, safe_rect):
             problems.append(f"subtitles.rect {sub_rect} is outside the common safe zone {safe_rect}")
@@ -366,7 +378,7 @@ def validate_template(template_dir: Path, channel_id: str = "8bitnews-us") -> No
             if hit is not None:
                 problems.append(f"subtitles.rect {sub_rect} covers anchor {anchor_id} where nothing in front hides "
                                 f"them (frame y {sub_rect['y'] + hit[1]}-{sub_rect['y'] + hit[3] - 1})")
-    sub_style = data.get("subtitles", {}).get("style", {})
+    sub_style = data.get("subtitles", {}).get("style", {}) if burned_subtitles else {}
     if sub_style:
         behind = "bg_color" if sub_style.get("bg_color") else "outline_color"
         ratio = _contrast_ratio(_hex_to_rgb(sub_style["color"]), _hex_to_rgb(sub_style[behind]))
@@ -417,11 +429,11 @@ def validate_template(template_dir: Path, channel_id: str = "8bitnews-us") -> No
             )
 
     # The last anchor shot's screen: the logo and, unless the template leaves it out, the sources address
-    # (engine._logo_card) must fit, at the plates' size.
+    # (engine.logo_card) must fit, at the plates' size.
     screen = data["studio"]["screen"]
     address = load_ai_labels(channel_id).sources_url if screen.get("sources_address", True) else None
     try:
-        _logo_card(assets.logo, screen["w"], screen["h"], (0, 0, 0), address, font, (255, 255, 255))
+        logo_card(assets.logo, screen["w"], screen["h"], (0, 0, 0), address, font, (255, 255, 255))
     except ValueError as e:
         problems.append(f"studio.screen {screen['w']}x{screen['h']}: {e} (or set studio.screen.sources_address false)")
 
