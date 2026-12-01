@@ -10,8 +10,11 @@ package fails its `picture_fallback` check (checks.py), so it goes back to
 Video without paying for QA. Extra people alone don't make a card: the first picture with
 nothing else wrong is kept, with a note. Every picture
 drawn, passed or not, and its check are kept in the package (`images/`).
-The frame engine snaps the accepted picture to the 270x480 grid and the
-template's NES palette like any scene asset.
+A scene picture is asked for in the template's frame (`TemplatePackage.frame`:
+9:16, or 16:9 for an episode), in the words of the channel's style for that
+frame (images.json, images.16x9.json); the frame engine snaps the accepted
+picture to the frame's grid (270x480, 480x270) and the template's NES palette
+like any scene asset.
 
 A rebuild (`--reuse-from`, newsroom/tools/video_build.py --reuse-package) takes
 a picture from the earlier package instead of paying for it when it was
@@ -34,8 +37,8 @@ from pathlib import Path
 from PIL import Image
 
 from .channel_assets import load_channel_logo
-from .constants import LOGICAL_H, LOGICAL_W
 from .errors import BuildError
+from .frame import FrameFormat
 from .openrouter import NoImageError, OpenRouterClient
 from .palette import hex_to_rgb
 from .paths import channel_dir
@@ -45,7 +48,7 @@ from .template_pkg import TemplatePackage
 DEFAULT_MODEL = "google/gemini-3.1-flash-image"
 DEFAULT_CHECK_MODEL = "google/gemini-3.5-flash-lite"
 MAX_REDRAWS = 2
-MIN_PICTURE_PX = 256  # shortest side of a usable picture (the frame is 270 wide)
+MIN_PICTURE_PX = 256  # shortest side of a usable picture (the frame's shorter side is 270)
 
 
 def _image_size(png: bytes) -> tuple[int, int] | None:
@@ -86,12 +89,40 @@ FINDINGS = {
 # Worth a redraw, not a neutral card: a stylized stranger is a QA remark, text or a seal is a rule broken.
 SOFT_FINDINGS = {"extra_people"}
 # The frame each aspect asks for, in the style's "{frame}".
-FRAMES = {"9:16": "vertical 9:16", "4:5": "portrait 4:5", "1:1": "square 1:1", "5:4": "landscape 5:4"}
+FRAMES = {"9:16": "vertical 9:16", "4:5": "portrait 4:5", "1:1": "square 1:1", "5:4": "landscape 5:4",
+          "16:9": "horizontal 16:9"}
 
 
-def load_style(channel_id: str) -> dict:
-    with open(channel_dir(channel_id) / "images.json") as f:
+def load_style(channel_id: str, frame: FrameFormat) -> dict:
+    """The channel's picture style for `frame` (images.json for 9:16,
+    images.16x9.json for 16:9: where the titles sit differs)."""
+    path = channel_dir(channel_id) / frame.channel_file("images")
+    if not path.is_file():
+        raise BuildError(f"channel {channel_id!r} has no picture style for the {frame.aspect} frame: {path}")
+    with open(path) as f:
         return json.load(f)
+
+
+def _near_aspect(size: tuple[int, int], aspect: str) -> bool:
+    """Not a picture turned the other way: the frame engine center-crops what
+    is off (a square picture for a 9:16 frame, a 9:16 one for a 5:4 screen), but
+    a 9:16 picture in a 16:9 frame, or the reverse, would lose two thirds of
+    itself. More than 2.5 times wider or taller than `aspect` is unusable."""
+    w, h = (int(n) for n in aspect.split(":"))
+    want, got = w / h, size[0] / size[1]
+    return max(want, got) / min(want, got) <= 2.5
+
+
+def screen_aspect(screen: dict) -> str:
+    """The aspect a picture for the screen behind the anchor is asked in: the
+    nearest of FRAMES to the screen's shape (nes-desk's 170x136 is 5:4, a 16:9
+    template's screen 16:9)."""
+    ratio = screen["w"] / screen["h"]
+    if ratio <= 0.9:
+        return "4:5"
+    if ratio <= 1.15:
+        return "1:1"
+    return "5:4" if ratio <= 1.5 else "16:9"
 
 
 # Trial 3: a plain grey flag on a stand came back rolled up, a grey cone that QA and Legal read as a missile.
@@ -157,8 +188,7 @@ class ImagesReport:
                 "cost_usd": self.cost_usd, "scenes": self.scenes}
 
 
-def fallback_card(template: TemplatePackage, logo: Image.Image, size: tuple[int, int] = (LOGICAL_W, LOGICAL_H),
-                  scale: int = 2) -> Image.Image:
+def fallback_card(template: TemplatePackage, logo: Image.Image, size: tuple[int, int], scale: int = 2) -> Image.Image:
     """The neutral card that stands in for a picture no attempt passed: the
     channel logo on the template's darkest color."""
     colors = template.palette().hex_colors
@@ -315,7 +345,7 @@ def generate_scene_images(
     report for package.json. `earlier`: a package whose accepted pictures
     stand in where nothing that feeds them changed; `redraw` (`--redraw`):
     picture names, in this script or the earlier package, never taken from it."""
-    style = load_style(channel_id)
+    style = load_style(channel_id, template.frame)
     images_dir = Path(out_dir) / "images"
     if images_dir.exists():
         shutil.rmtree(images_dir)
@@ -328,7 +358,6 @@ def generate_scene_images(
     # who a scene shows, and a scene can still mention someone else.
     everyone = sorted({p for s in script["scenes"] for p in s.get("real_people", [])})
     screen = template.data["studio"]["screen"]
-    screen_aspect = "4:5" if screen["w"] / screen["h"] <= 0.9 else ("1:1" if screen["w"] / screen["h"] <= 1.15 else "5:4")
     claimed: set[str] = set()
     reused_names: list[str] = []
     drawn_again: list[str] = []
@@ -342,7 +371,7 @@ def generate_scene_images(
         stronger: list[str] = []
         attempts: list[dict] = []
         accepted = None
-        aspect = screen_aspect if kind == "screen" else "9:16"
+        aspect = screen_aspect(screen) if kind == "screen" else template.frame.aspect
         first_prompt = scene_prompt(style, template, cleaned, stronger, serious, screen=kind == "screen", aspect=aspect)
         matches = _earlier_matches(earlier, name, first_prompt, claimed)
         requested = name in redraw or any(e["id"] in redraw for e in matches)
@@ -369,8 +398,10 @@ def generate_scene_images(
             rel = f"images/attempts/{name}-{n}.png"
             (Path(out_dir) / rel).write_bytes(reply.png)
             size = _image_size(reply.png)
-            if size is None or min(size) < MIN_PICTURE_PX:
-                attempts.append({"n": n, **variant, "prompt": prompt, "file": rel, "unusable": f"image {size}",
+            if size is None or min(size) < MIN_PICTURE_PX or not _near_aspect(size, aspect):
+                attempts.append({"n": n, **variant, "prompt": prompt, "file": rel,
+                                 "unusable": f"image {size}" + ("" if size is None or _near_aspect(size, aspect)
+                                                                else f", not {aspect}"),
                                  "cost_usd": round(reply.cost_usd, 4)})
                 continue
             check = client.ask_json(check_model, CHECK_PROMPT + _sentence(cleaned), (reply.png,))
@@ -402,7 +433,7 @@ def generate_scene_images(
         elif kind == "screen":  # sized to the screen, so the logo isn't cropped down to a few pixels
             fallback_card(template, logo, (screen["w"], screen["h"]), scale=1).save(target)
         else:
-            fallback_card(template, logo).save(target)
+            fallback_card(template, logo, template.frame.size).save(target)
         report.scenes.append({**entry, "fallback": accepted is None, "accepted": accepted, "attempts": attempts})
     if earlier is not None:
         report.notes.append(f"{len(reused_names)} of {len(jobs)} picture(s) reused from {earlier.package_id}, unchanged, "

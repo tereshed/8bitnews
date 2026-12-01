@@ -10,6 +10,7 @@ from pathlib import Path
 
 from PIL import Image
 
+from .frame import FrameFormat, template_frame
 from .palette import Palette
 
 
@@ -21,6 +22,17 @@ class TemplatePackage:
     @property
     def id(self) -> str:
         return self.data["id"]
+
+    @property
+    def frame(self) -> FrameFormat:
+        """The frame the template is drawn for (`aspect`, 9:16 when absent)."""
+        return template_frame(self.data)
+
+    @property
+    def text_scale(self) -> int:
+        """Font scale of the plates, the AI line and the sources address (1 when
+        absent): a 16:9 template draws them at twice the 9:16 size."""
+        return int(self.data.get("text_scale", 1))
 
     def asset_path(self, relative: str) -> Path:
         return self.dir / relative

@@ -1,6 +1,7 @@
 """Procedurally draws the placeholder pixel-art assets shipped with the repo:
-the channel logo, the placeholder anchor sprite set, and the two template
-asset packs (nes-desk, night-report).
+the channel logo, the placeholder anchor sprite set, and the template asset
+packs (nes-desk, night-report, and nes-desk-wide: nes-desk's studio in the
+16:9 frame of the series episode).
 
 These are deliberately simple geometric pixel art so the engine and its
 tests have something real to draw. A future Design pass replaces the PNG
@@ -241,13 +242,52 @@ def build_night_report_assets() -> None:
     sample.save(out / "sample_scene.png")
 
 
+# nes-desk-wide: the same wall and desk in the 480x270 frame (format.aspect 16:9). The anchor stands at the left
+# (studio.anchor y=18: every anchor's face ends above y=108), the screen at the right; the desk's top edge is the
+# line below which the subtitles and the AI line run, so nothing but the desk is under them.
+WIDE_W, WIDE_H = 480, 270
+WIDE_DESK_Y = 132
+WIDE_LICENSE = (
+    "background_layer0.png, desk.png, sample_scene.png: original placeholder pixel art drawn for this repository by "
+    "studio/scripts/generate_assets.py (build_nes_desk_wide_assets), flat rectangles in NES palette colors computed in "
+    "code. No third-party material. Dedicated to the public domain under CC0-1.0; commercial use on every platform.\n"
+)
+
+
+def build_nes_desk_wide_assets() -> None:
+    out = TEMPLATES_DIR / "nes-desk-wide" / "assets"
+    out.mkdir(parents=True, exist_ok=True)
+
+    back = new_rgba(WIDE_W, WIDE_H)
+    rect(back, 0, 0, WIDE_W, WIDE_H, WALL)
+    back.save(out / "background_layer0.png")
+
+    desk = new_rgba(WIDE_W, WIDE_H)
+    rect(desk, 0, WIDE_DESK_Y, WIDE_W, WIDE_H, DESK_DARK)
+    rect(desk, 0, WIDE_DESK_Y, WIDE_W, WIDE_DESK_Y + 12, DESK)
+    desk.save(out / "desk.png")
+
+    sample = new_rgba(WIDE_W, WIDE_H)
+    rect(sample, 0, 0, WIDE_W, WIDE_H, hx("#4428bc"))
+    rect(sample, 40, 30, 440, 240, hx("#9878f8"))
+    rect(sample, 90, 60, 390, 210, hx("#d8b8f8"))
+    sample.save(out / "sample_scene.png")
+
+    (out / "LICENSE.txt").write_text(WIDE_LICENSE)
+
+
 if __name__ == "__main__" and sys.argv[1:] == ["templates"]:
     build_nes_desk_assets()
     build_night_report_assets()
+    build_nes_desk_wide_assets()
     print("template assets generated")
+elif __name__ == "__main__" and sys.argv[1:] == ["nes-desk-wide"]:
+    build_nes_desk_wide_assets()
+    print("nes-desk-wide assets generated")
 elif __name__ == "__main__":
     build_logo()
     build_anchor_set()
     build_nes_desk_assets()
     build_night_report_assets()
+    build_nes_desk_wide_assets()
     print("assets generated")

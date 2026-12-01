@@ -26,10 +26,10 @@ def render_preview(template_dir: Path, out_dir: Path) -> dict:
     frames = [render_frame(BUILTIN_SCRIPT, timeline, template, assets, i / FPS) for i in range(n_frames)]
 
     frames_dir = out_dir / "frames"
-    write_frames_png(frames, frames_dir)
+    write_frames_png(frames, frames_dir, template.frame)
 
     mp4_path = out_dir / f"{template.id}_preview.mp4"
-    encode_mp4(frames_dir, mp4_path, duration_s=timeline.duration_s)
+    encode_mp4(frames_dir, mp4_path, duration_s=timeline.duration_s, frame_format=template.frame)
 
     sheet_indices = sorted({min(int(f * n_frames), n_frames - 1) for f in _CONTACT_SHEET_FRACTIONS})
     sheet_frames = [frames[i] for i in sheet_indices]

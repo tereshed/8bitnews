@@ -42,8 +42,6 @@ from .config import audio_settings, image_settings, tts_settings
 from .constants import (
     FONT_PX,
     FPS,
-    LOGICAL_H,
-    LOGICAL_W,
     MAX_SUBTITLE_CHARS_PER_LINE,
     MAX_SUBTITLE_LINES,
 )
@@ -62,6 +60,7 @@ from .engine import (
 from .cover_title import COVER_LAYOUTS, cover_font_px, cover_title_layout, fit_cover_title
 from .errors import BuildError
 from .experiments import music_arm, music_left_out
+from .frame import channel_frame
 from .music import choose_music
 from .palette import hex_to_rgb
 from .paths import TEMPLATES_DIR
@@ -74,7 +73,7 @@ from .template_pkg import TemplatePackage, load_template
 from .text_render import draw_text
 from .timeline import SceneVoice, Timeline, Word, fitted_pause, timeline_from_voice, timeline_to_dict
 from .tts import ADAPTERS
-from .video import OUTPUT_H, OUTPUT_W, encode_video_only, mux, probe_duration_s, upscale_nearest
+from .video import encode_video_only, mux, probe_duration_s, upscale_nearest
 
 
 def _sha256_and_size(path: Path) -> tuple[str, int]:
@@ -180,9 +179,9 @@ def cover_plate_layout(text: str, template: TemplatePackage, assets: ChannelAsse
     ("bottom") or just under the top of the channel's common safe zone ("top")."""
     cover_cfg = template.data["cover"]["layout"]
     font = assets.font(cover_font_px(cover_cfg))
-    ai_strip_top = ai_label_box(template, assets.labels.cover, assets.font(FONT_PX))["y"]
+    ai_strip_top = ai_label_box(template, assets.labels.cover, assets.font(FONT_PX * template.text_scale))["y"]
     box, lines = cover_title_layout(text, cover_cfg["text_rect"], font, layout, ai_strip_top,
-                                    common_safe_rect(assets.channel_id)["y"])
+                                    common_safe_rect(assets.channel_id, template.frame)["y"], template.frame.logical_w)
     return box, lines, font
 
 
@@ -262,21 +261,23 @@ def check_cover(script: dict, assets: ChannelAssets, assets_dir: Path | None, im
 def _cover_picture(script: dict, template: TemplatePackage, assets: ChannelAssets,
                    assets_dir: Path | None) -> tuple[Image.Image, str]:
     """The picture across the whole cover and whose it is (`_cover_picture_id`),
-    fitted to 270x480 and snapped like a scene picture (`scene_palette`); an
-    anchor scene's landscape screen picture is center-cropped. Without
-    `assets_dir` (sample builds, tests), the template's cover background."""
+    fitted to the template's frame (270x480, 480x270) and snapped like a scene
+    picture (`scene_palette`); an anchor scene's screen picture of another
+    shape is center-cropped. Without `assets_dir` (sample builds, tests), the
+    template's cover background."""
     serious = bool(script.get("serious_mode"))
+    frame_w, frame_h = template.frame.size
     if assets_dir is None:
         _cover_picture_id(script, lambda name: True)  # an unknown cover.frame still fails
         background = template.load_asset_image(template.data["cover"]["layout"]["background"]).convert("RGB")
         palette = template.palette(serious=serious)
-        return quantize(background, palette, target_w=LOGICAL_W, target_h=LOGICAL_H).convert("RGBA"), "template"
+        return quantize(background, palette, target_w=frame_w, target_h=frame_h).convert("RGBA"), "template"
     source = _cover_picture_id(script, lambda name: (Path(assets_dir) / f"{name}.png").is_file())
     if source is None:
         raise _no_cover_picture(script)
     path = Path(assets_dir) / f"{'cover' if source == 'custom' else source}.png"
     palette = scene_palette(template, serious, assets.channel_id)
-    return quantize(Image.open(path), palette, target_w=LOGICAL_W, target_h=LOGICAL_H).convert("RGBA"), source
+    return quantize(Image.open(path), palette, target_w=frame_w, target_h=frame_h).convert("RGBA"), source
 
 
 def _render_cover(
@@ -291,13 +292,15 @@ def _render_cover(
     (`_cover_picture`) across the whole frame -- no anchor, no studio -- with the
     title on its plate at the bottom or the top (`layout`, alternated by `studio
     pick`) and the cover's AI line (`AiLabels.cover`: the picture and the title
-    are generated). Drawn at 270x480 and upscaled, not re-quantized: the title
-    keeps the subtitle colors. Returns package.json's `cover` record."""
+    are generated). Drawn at the logical frame and upscaled ×4 (1080x1920 for
+    9:16; 1920x1080 for 16:9, a 16:9 YouTube thumbnail of at least 640 px
+    across), not re-quantized: the title keeps the subtitle colors. Returns
+    package.json's `cover` record."""
     picture, source = _cover_picture(script, template, assets, assets_dir)
-    frame = Image.new("RGBA", (LOGICAL_W, LOGICAL_H), (0, 0, 0, 255))
+    frame = Image.new("RGBA", template.frame.size, (0, 0, 0, 255))
     frame.alpha_composite(picture)
     _draw_cover_title(frame, script["cover"]["text"], template, assets, layout)
-    draw_ai_label(frame, template, assets.labels.cover, assets.font(FONT_PX))
+    draw_ai_label(frame, template, assets.labels.cover, assets.font(FONT_PX * template.text_scale))
     upscale_nearest(frame.convert("RGB")).save(out_path)
     return {"frame": script["cover"]["frame"], "layout": layout, "picture": source}
 
@@ -411,8 +414,8 @@ def _assemble_package(
         "files": files,
         "cover": cover,
         "render": {
-            "width": OUTPUT_W,
-            "height": OUTPUT_H,
+            "width": template.frame.output_w,
+            "height": template.frame.output_h,
             "fps": float(FPS),
             "video_codec": "h264",
             "audio_codec": "aac",
@@ -532,10 +535,14 @@ def build_package(
 
     script = _load_script_validated(script_path)
     channel_profile = repo.load_channel_profile(channel_id, channels_dir=channels_dir)
+    video_frame = channel_frame(channel_profile)  # format.aspect: 9:16 or 16:9, anything else stops here
     serious = bool(script.get("serious_mode"))
 
     template_dir = _resolve_template_dir(template_dir_arg, script, channel_profile)
     template = load_template(template_dir)
+    if template.frame != video_frame:
+        raise BuildError(f"template {template.id!r} is drawn for a {template.frame.aspect} frame, channel {channel_id}'s "
+                         f"format.aspect is {video_frame.aspect}: use a template made for {video_frame.aspect}")
     anchor_notes = []
     if anchor_id is None:
         anchor_id, chosen_by = pick_anchor(channel_id, script), "script"
@@ -681,7 +688,7 @@ def build_package(
             )
 
     picture_path = out_dir / "_picture.mp4"
-    encode_video_only(frames_dir, picture_path)
+    encode_video_only(frames_dir, picture_path, video_frame)
     work_wav = out_dir / "_master.wav"
     video_path = out_dir / "video.mp4"
     mixed = _soundtrack(picture_path, video_path, work_wav, voice_raw_path, timeline, audio_cfg,

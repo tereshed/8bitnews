@@ -1,8 +1,6 @@
-LOGICAL_W = 270
-LOGICAL_H = 480
-SCALE = 4
-OUTPUT_W = LOGICAL_W * SCALE
-OUTPUT_H = LOGICAL_H * SCALE
+"""The frame's size (logical and output) is not a constant: it comes from the
+channel's format.aspect (studio.frame)."""
+
 FPS = 30
 
 DEFAULT_WPM = 144.0

@@ -19,9 +19,10 @@ from . import constants, repo
 from .audio import decode, fit, measure, silences, voice_over_rest_db
 from .channel_assets import load_channel_assets
 from .config import audio_settings, check_settings, max_file_size_bytes, max_keyframe_cell_diff
-from .constants import FONT_PX, FPS, LOGICAL_H, LOGICAL_W, OUTPUT_H, OUTPUT_W, SCALE
+from .constants import FONT_PX, FPS
 from .engine import _compose_anchor_sprite, active_plates, ai_label_text, draw_ai_label, scene_transition_duration
 from .errors import TemplateValidationError
+from .frame import SCALE, FrameFormat, channel_frame
 from .palette import hex_to_rgb
 from .scene_images import attempt_findings
 from .srt import parse_srt
@@ -62,9 +63,10 @@ def _check_format(package_dir: Path, package: dict, channel_profile: dict) -> di
         "video_codec": v_stream.get("codec_name") if v_stream else None,
         "audio_codec": a_stream.get("codec_name") if a_stream else None,
     }
-    expected = {"width": 1080, "height": 1920, "fps": 30, "video_codec": "h264", "audio_codec": "aac"}
+    frame = channel_frame(channel_profile)  # format.aspect: 1080x1920 for 9:16, 1920x1080 for 16:9
+    expected = {"width": frame.output_w, "height": frame.output_h, "fps": 30, "video_codec": "h264", "audio_codec": "aac"}
     ok = all(value[k] == expected[k] for k in expected)
-    note = "1080x1920 30fps H.264+AAC" if ok else f"got {value}, expected {expected}"
+    note = f"{frame.output_w}x{frame.output_h} 30fps H.264+AAC" if ok else f"got {value}, expected {expected}"
     return {"id": "format", "ok": ok, "value": value, "expected": expected, "note": note}
 
 
@@ -264,9 +266,14 @@ def _check_template_valid(package_dir: Path, package: dict, channel_profile: dic
     except TemplateValidationError as e:
         lines = str(e).splitlines()
         return _result("template_valid", [" ".join(lines[:2])] + lines[2:], "")
-    template_id = json.loads((template_dir / "template.json").read_text())["id"]
+    data = json.loads((template_dir / "template.json").read_text())
+    template_id = data["id"]
     if template_id != package["template"]:
         return _result("template_valid", [f"{template_dir.name}/ is template {template_id!r}, package says {package['template']!r}"], "")
+    aspect, channel_aspect = load_template(template_dir).frame.aspect, channel_frame(channel_profile).aspect
+    if aspect != channel_aspect:
+        return _result("template_valid", [f"{template_dir.name}/ is drawn for a {aspect} frame, the channel's "
+                                          f"format.aspect is {channel_aspect}"], "")
     return _result("template_valid", [], f"{template_dir.name}/ passes studio template validate")
 
 
@@ -286,34 +293,37 @@ def _keyframes(package_dir: Path, package: dict) -> list[dict]:
 
 
 def _logical(img: Image.Image) -> np.ndarray:
-    """A 1080x1920 frame back at 270x480 (one pixel per 4x4 cell)."""
+    """An output frame back at its logical size (one pixel per 4x4 cell)."""
     return np.asarray(img.convert("RGB"))[::SCALE, ::SCALE]
 
 
 @register("keyframes_grid")
 def _check_keyframes_grid(package_dir: Path, package: dict, channel_profile: dict) -> dict:
-    """Pixel art on the 270x480 grid. Not one palette any more: scene
-    pictures keep the generator's colors (owner, 29.10)."""
+    """Pixel art on the channel's frame grid (270x480 for 9:16, 480x270 for
+    16:9), the cover too. Not one palette any more: scene pictures keep the
+    generator's colors (owner, 29.10)."""
+    frame = channel_frame(channel_profile)
     paths = [kf["path"] for kf in _keyframes(package_dir, package)] + [package["files"]["cover"]["path"]]
     problems = []
     for rel in paths:
         img = Image.open(package_dir / rel)
-        if img.size != (OUTPUT_W, OUTPUT_H):
-            problems.append(f"{rel}: {img.size[0]}x{img.size[1]}, expected {OUTPUT_W}x{OUTPUT_H}")
+        if img.size != frame.output_size:
+            problems.append(f"{rel}: {img.size[0]}x{img.size[1]}, expected {frame.output_w}x{frame.output_h}")
             continue
         a = np.asarray(img.convert("RGB"))
-        cells = a.reshape(LOGICAL_H, SCALE, LOGICAL_W, SCALE, 3)
+        cells = a.reshape(frame.logical_h, SCALE, frame.logical_w, SCALE, 3)
         if not (cells == cells[:, :1, :, :1, :]).all():
             bad = int((~(cells == cells[:, :1, :, :1, :]).all(axis=(1, 3, 4))).sum())
-            problems.append(f"{rel}: {bad} of {LOGICAL_W * LOGICAL_H} {SCALE}x{SCALE} cells are not one color")
-    return _result("keyframes_grid", problems, f"{len(paths)} images: 1080x1920, 4x4 grid")
+            problems.append(f"{rel}: {bad} of {frame.logical_w * frame.logical_h} {SCALE}x{SCALE} cells are not one color")
+    return _result("keyframes_grid", problems, f"{len(paths)} images: {frame.output_w}x{frame.output_h}, 4x4 grid")
 
 
 class _Context:
     """What the pixel checks re-derive a frame's expected content from: the
     package's own script, timeline and template copy."""
 
-    def __init__(self, package_dir: Path, package: dict):
+    def __init__(self, package_dir: Path, package: dict, channel_profile: dict):
+        self.frame = channel_frame(channel_profile)
         self.script = json.loads((package_dir / package["files"]["script"]["path"]).read_text())
         self.timeline = load_timeline(package_dir / package["files"]["timeline"]["path"])
         self.template = load_template(_template_dir(package_dir, package))
@@ -348,8 +358,8 @@ def _label_problem(frame: np.ndarray, ctx: "_Context", text: str) -> str | None:
     """The AI line must be exactly `text` drawn where the template puts it:
     every pixel of its strip and glyphs, nothing drawn over them (keyframes
     are lossless). Only the line's own pixels are compared."""
-    canvas = Image.new("RGBA", (LOGICAL_W, LOGICAL_H), (0, 0, 0, 0))
-    draw_ai_label(canvas, ctx.template, text, ctx.assets.font(FONT_PX))
+    canvas = Image.new("RGBA", ctx.frame.size, (0, 0, 0, 0))
+    draw_ai_label(canvas, ctx.template, text, ctx.assets.font(FONT_PX * ctx.template.text_scale))
     want = np.asarray(canvas)
     drawn = want[:, :, 3] == 255
     differ = int((frame[drawn] != want[drawn][:, :3]).any(axis=1).sum())
@@ -358,10 +368,10 @@ def _label_problem(frame: np.ndarray, ctx: "_Context", text: str) -> str | None:
     return None
 
 
-def _image(package_dir: Path, rel: str) -> np.ndarray:
+def _image(package_dir: Path, rel: str, frame: FrameFormat) -> np.ndarray:
     img = Image.open(package_dir / rel)
-    if img.size != (OUTPUT_W, OUTPUT_H):
-        raise ValueError(f"{rel} is {img.size[0]}x{img.size[1]}, not {OUTPUT_W}x{OUTPUT_H}")
+    if img.size != frame.output_size:
+        raise ValueError(f"{rel} is {img.size[0]}x{img.size[1]}, not {frame.output_w}x{frame.output_h}")
     return _logical(img)
 
 
@@ -371,7 +381,7 @@ def _check_ai_label(package_dir: Path, package: dict, channel_profile: dict) -> 
     (`labels.json`): every frame has the voice label, joined by the illustration
     label while a real person is in frame; the cover, whatever its picture, has
     the cover's line (`AiLabels.cover`: its picture and its title are generated)."""
-    ctx = _Context(package_dir, package)
+    ctx = _Context(package_dir, package, channel_profile)
     labels = ctx.assets.labels
     problems = []
     frames = [(kf["path"], kf["scene_id"], kf["t_s"]) for kf in _keyframes(package_dir, package)]
@@ -389,12 +399,12 @@ def _check_ai_label(package_dir: Path, package: dict, channel_profile: dict) -> 
         if shown != want and not mid_transition:  # active_plates is one scene's; render_frame adds the other's
             problems.append(f"{rel} ({scene_id}, {t:.2f}s): the engine draws the AI line {shown!r}, not {want!r}")
         checked += 1
-        why = _label_problem(_image(package_dir, rel), ctx, want)
+        why = _label_problem(_image(package_dir, rel, ctx.frame), ctx, want)
         if why:
             problems.append(f"{rel} ({scene_id}, {t:.2f}s): AI line missing: {why}")
     rel = package["files"]["cover"]["path"]
     checked += 1
-    why = _label_problem(_image(package_dir, rel), ctx, labels.cover)
+    why = _label_problem(_image(package_dir, rel, ctx.frame), ctx, labels.cover)
     if why:
         problems.append(f"{rel} (the cover): no {labels.cover!r} line: {why}")
     return _result("ai_label", problems, f"AI line in place on {checked} images")
@@ -404,7 +414,7 @@ def _check_ai_label(package_dir: Path, package: dict, channel_profile: dict) -> 
 def _check_face_clear(package_dir: Path, package: dict, channel_profile: dict) -> dict:
     """On anchor keyframes the anchor's face is exactly the sprite for that
     moment: nothing drawn over it. The cover has no anchor (build._render_cover)."""
-    ctx = _Context(package_dir, package)
+    ctx = _Context(package_dir, package, channel_profile)
     anchor = ctx.assets.anchor
     cfg = ctx.template.data["studio"]["anchor"]
     face = anchor.face_rect_in_frame(cfg)
@@ -422,7 +432,7 @@ def _check_face_clear(package_dir: Path, package: dict, channel_profile: dict) -
         sprite = np.asarray(sprite.resize((sprite.width * cfg["scale"], sprite.height * cfg["scale"]), Image.NEAREST))
         sx, sy = face["x"] - cfg["x"], face["y"] - cfg["y"]
         want = sprite[sy:sy + face["h"], sx:sx + face["w"]]
-        got = _image(package_dir, rel)[face["y"]:face["y"] + face["h"], face["x"]:face["x"] + face["w"]]
+        got = _image(package_dir, rel, ctx.frame)[face["y"]:face["y"] + face["h"], face["x"]:face["x"] + face["w"]]
         opaque = want[:, :, 3] == 255
         differ = int((got[opaque] != want[opaque][:, :3]).any(axis=1).sum())
         if differ:
@@ -441,20 +451,21 @@ def _check_video_matches_keyframes(package_dir: Path, package: dict, channel_pro
     cmd = ["ffmpeg", "-v", "error", "-i", str(package_dir / package["files"]["video"]["path"]),
            "-vf", f"select={select}", "-fps_mode", "passthrough", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"]
     raw = subprocess.run(cmd, capture_output=True, check=True).stdout
-    size = OUTPUT_W * OUTPUT_H * 3
+    frame = channel_frame(channel_profile)
+    size = frame.output_w * frame.output_h * 3
     if len(raw) != size * len(numbers):
         return _result("video_matches_keyframes",
                        [f"video.mp4 gave {len(raw) // size} of the {len(numbers)} keyframe frame numbers"], "")
-    video = {n: np.frombuffer(raw[i * size:(i + 1) * size], np.uint8).reshape(OUTPUT_H, OUTPUT_W, 3)
+    video = {n: np.frombuffer(raw[i * size:(i + 1) * size], np.uint8).reshape(frame.output_h, frame.output_w, 3)
              for i, n in enumerate(numbers)}
     limit = max_keyframe_cell_diff()
     problems, worst = [], 0.0
     for kf in keyframes:
         png = np.asarray(Image.open(package_dir / kf["path"]).convert("RGB")).astype(np.int16)
-        if png.shape != (OUTPUT_H, OUTPUT_W, 3):
-            problems.append(f"{kf['path']}: {png.shape[1]}x{png.shape[0]}, not {OUTPUT_W}x{OUTPUT_H}")
+        if png.shape != (frame.output_h, frame.output_w, 3):
+            problems.append(f"{kf['path']}: {png.shape[1]}x{png.shape[0]}, not {frame.output_w}x{frame.output_h}")
             continue
-        cells = np.abs(png - video[kf["frame"]]).reshape(LOGICAL_H, SCALE, LOGICAL_W, SCALE, 3).mean(axis=(1, 3, 4))
+        cells = np.abs(png - video[kf["frame"]]).reshape(frame.logical_h, SCALE, frame.logical_w, SCALE, 3).mean(axis=(1, 3, 4))
         worst = max(worst, float(cells.max()))
         over = int((cells > limit).sum())
         if over:

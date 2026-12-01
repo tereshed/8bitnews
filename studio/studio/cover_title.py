@@ -6,7 +6,7 @@ how many characters) and where its black plate goes on the cover: shared by
 AI line)."""
 from __future__ import annotations
 
-from .constants import FONT_PX, LOGICAL_W
+from .constants import FONT_PX
 from .errors import BuildError
 from .subtitles import wrap_words
 from .text_render import text_size
@@ -78,10 +78,11 @@ def fit_cover_title(text: str, text_rect: dict, font) -> list[str]:
 
 
 def cover_plate_box(n_lines: int, text_w: int, font_px: int, max_w: int, layout: str, ai_strip_top: int,
-                    safe_top: int) -> dict:
+                    safe_top: int, frame_w: int) -> dict:
     """The black plate behind a cover title of `n_lines` lines, the widest
     `text_w` px: as wide as that line plus padding but no wider than `max_w`
-    (the text rect's width, which a line never exceeds), centered in the frame.
+    (the text rect's width, which a line never exceeds), centered in the
+    frame (`frame_w` logical px wide).
     "bottom": its lower edge COVER_PLATE_GAP above the AI strip; "top": its
     top COVER_PLATE_GAP below the top of the common safe zone."""
     if layout not in COVER_LAYOUTS:
@@ -89,17 +90,18 @@ def cover_plate_box(n_lines: int, text_w: int, font_px: int, max_w: int, layout:
     w = min(text_w + 2 * COVER_PLATE_PAD_X, max_w)
     h = n_lines * (font_px + 2) - 2 + 2 * COVER_PLATE_PAD_Y
     y = ai_strip_top - COVER_PLATE_GAP - h if layout == "bottom" else safe_top + COVER_PLATE_GAP
-    return {"x": (LOGICAL_W - w) // 2, "y": y, "w": w, "h": h}
+    return {"x": (frame_w - w) // 2, "y": y, "w": w, "h": h}
 
 
 def cover_title_layout(text: str, text_rect: dict, font, layout: str, ai_strip_top: int,
-                       safe_top: int) -> tuple[dict, list[tuple[str, tuple[int, int]]]]:
+                       safe_top: int, frame_w: int) -> tuple[dict, list[tuple[str, tuple[int, int]]]]:
     """The plate (`cover_plate_box`) and each title line with its top-left
-    origin in logical 270x480 coordinates, centered on the plate: the lines
+    origin in logical coordinates, centered on the plate: the lines
     `fit_cover_title` wraps and checks."""
     lines = fit_cover_title(text, text_rect, font)
     widths = [text_size(line, font)[0] for line in lines]
-    box = cover_plate_box(len(lines), max(widths, default=0), font.size, text_rect["w"], layout, ai_strip_top, safe_top)
+    box = cover_plate_box(len(lines), max(widths, default=0), font.size, text_rect["w"], layout, ai_strip_top, safe_top,
+                          frame_w)
     y0 = box["y"] + COVER_PLATE_PAD_Y
     return box, [(line, (box["x"] + (box["w"] - w) // 2, y0 + i * (font.size + 2)))
                  for i, (line, w) in enumerate(zip(lines, widths))]

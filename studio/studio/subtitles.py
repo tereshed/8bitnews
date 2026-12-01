@@ -64,10 +64,16 @@ def wrap_words(words: list[str], max_chars: int) -> list[str]:
 def cue_lines(words: list[str], max_chars: int, scale: int = 1) -> tuple[int, list[str]]:
     """The font scale and the lines a cue is shown in: `max_chars` a line at
     `scale`. A cue with a word longer than that ("administration" at 12)
-    drops to scale 1, `max_chars * scale` a line, rather than break the word.
-    Shared by `split_cues` and the engine, so the screen and the SRT agree."""
-    if scale > 1 and any(len(w) > max_chars for w in words):
-        scale, max_chars = 1, max_chars * scale
+    drops to the largest smaller scale whose line holds it (the same width:
+    `max_chars * scale // smaller` a line), scale 1 at the least, rather than
+    break the word: at scale 2 that is scale 1 and 24 characters; a 16:9
+    template's scale 4 tries 3 (16), then 2 (24), then 1 (48). Shared by
+    `split_cues` and the engine, so the screen and the SRT agree."""
+    longest = max((len(w) for w in words), default=0)
+    if scale > 1 and longest > max_chars:
+        width = max_chars * scale
+        scale = next((s for s in range(scale - 1, 1, -1) if longest <= width // s), 1)
+        max_chars = width // scale
     return scale, wrap_words(words, max_chars)
 
 

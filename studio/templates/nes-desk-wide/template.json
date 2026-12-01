@@ -1,0 +1,202 @@
+{
+  "id": "nes-desk-wide",
+  "name": "NES Desk Wide",
+  "version": 1,
+  "aspect": "16:9",
+  "text_scale": 2,
+  "image_style": "Daytime scenes in bright, saturated colors.",
+  "license_note": "All PNG assets in assets/ are original placeholder pixel art drawn for this repository (studio/scripts/generate_assets.py, build_nes_desk_wide_assets), in nes-desk's style; their license is in assets/LICENSE.txt (CC0-1.0). No sounds: the series has no 8-bit sounds. No third-party material.",
+  "studio": {
+    "layers": [
+      {
+        "file": "assets/background_layer0.png",
+        "x": 0,
+        "y": 0,
+        "parallax": 0
+      },
+      {
+        "file": "assets/desk.png",
+        "x": 0,
+        "y": 0,
+        "parallax": 0,
+        "front": true
+      }
+    ],
+    "anchor": {
+      "x": 24,
+      "y": 18,
+      "scale": 1
+    },
+    "screen": {
+      "x": 200,
+      "y": 10,
+      "w": 208,
+      "h": 117,
+      "border_color": "#000000",
+      "sources_address": false
+    }
+  },
+  "palette": {
+    "colors": [
+      "#000000",
+      "#fcfcfc",
+      "#787878",
+      "#0000bc",
+      "#0058f8",
+      "#3cbcfc",
+      "#503000",
+      "#ac7c00",
+      "#881400",
+      "#f83800",
+      "#4428bc",
+      "#9878f8",
+      "#d8b8f8",
+      "#bcbcbc"
+    ],
+    "serious_colors": [
+      "#000000",
+      "#7c7c7c",
+      "#bcbcbc",
+      "#f8f8f8",
+      "#787878",
+      "#004058",
+      "#008888",
+      "#0000bc",
+      "#3cbcfc"
+    ]
+  },
+  "plates": {
+    "ai_label": {
+      "y": 232,
+      "text_color": "#bcbcbc",
+      "bg_color": "#000000"
+    },
+    "source_plate": {
+      "rect": {
+        "x": 152,
+        "y": 14,
+        "w": 304,
+        "h": 64
+      },
+      "bg_color": "#000000",
+      "text_color": "#bcbcbc",
+      "max_lines": 3
+    },
+    "scene_title": {
+      "rect": {
+        "x": 152,
+        "y": 14,
+        "w": 304,
+        "h": 44
+      },
+      "bg_color": "#000000",
+      "text_color": "#fcfcfc",
+      "max_lines": 2,
+      "below": "source_plate"
+    }
+  },
+  "subtitles": {
+    "rect": {
+      "x": 24,
+      "y": 138,
+      "w": 432,
+      "h": 88
+    },
+    "style": {
+      "color": "#fcfcfc",
+      "outline_color": "#000000",
+      "bg_color": "#000000",
+      "font_scale": 4,
+      "max_lines": 2,
+      "max_chars_per_line": 12
+    }
+  },
+  "timing": {
+    "scene_pause_s": 0.3
+  },
+  "motion_presets": [
+    {
+      "id": "pan-right",
+      "type": "pan",
+      "params": {
+        "dx_px": 40,
+        "dy_px": 0,
+        "duration_s": 3.0
+      }
+    },
+    {
+      "id": "zoom-in",
+      "type": "zoom",
+      "params": {
+        "max_px": 20,
+        "duration_s": 3.0
+      }
+    },
+    {
+      "id": "parallax-default",
+      "type": "parallax",
+      "params": {
+        "layer_indices": [
+          0,
+          1
+        ],
+        "shift_px": 6
+      }
+    },
+    {
+      "id": "title-appear",
+      "type": "element_appear",
+      "params": {
+        "element": "scene_title",
+        "delay_s": 0.15
+      }
+    }
+  ],
+  "transitions": [
+    {
+      "id": "cut",
+      "type": "cut",
+      "duration_s": 0.0,
+      "sound": null
+    },
+    {
+      "id": "pixel-wipe",
+      "type": "pixelate",
+      "duration_s": 0.4,
+      "sound": null
+    }
+  ],
+  "cover": {
+    "layout": {
+      "background": "assets/sample_scene.png",
+      "font_scale": 3,
+      "text_rect": {
+        "x": 24,
+        "y": 140,
+        "w": 432,
+        "h": 84
+      }
+    }
+  },
+  "fit": {
+    "serious_mode": "allowed",
+    "moods": [
+      "neutral",
+      "curious",
+      "tense",
+      "urgent",
+      "somber",
+      "hopeful"
+    ],
+    "tags": [
+      "daytime",
+      "studio",
+      "episode"
+    ]
+  },
+  "assets": [
+    "assets/background_layer0.png",
+    "assets/desk.png",
+    "assets/sample_scene.png"
+  ]
+}

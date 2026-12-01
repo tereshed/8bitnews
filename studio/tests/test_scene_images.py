@@ -9,6 +9,7 @@ from PIL import Image
 
 from conftest import FIXTURES_DIR
 from studio.build import build_package
+from studio.frame import VERTICAL
 from studio.openrouter import ImageReply, JsonReply, NoImageError
 from studio.paths import TEMPLATES_DIR
 from studio.scene_images import (
@@ -84,7 +85,7 @@ def test_the_prompt_carries_style_template_look_and_prohibitions(tmp_path, templ
     client = Client([])
     generate_scene_images(script, template, "8bitnews-us", tmp_path, client)
     prompt = client.prompts[0]
-    style = load_style("8bitnews-us")
+    style = load_style("8bitnews-us", VERTICAL)
     for part in (style["style"].replace("{frame}", "vertical 9:16"), style["people"], style["prohibitions"],
                  template.data["image_style"]):
         assert part in prompt
@@ -233,7 +234,7 @@ def test_serious_mode_asks_for_the_serious_look(tmp_path, template):
     script["serious_mode"] = True
     client = Client([])
     generate_scene_images(script, template, "8bitnews-us", tmp_path, client)
-    assert load_style("8bitnews-us")["serious"] in client.prompts[0]
+    assert load_style("8bitnews-us", VERTICAL)["serious"] in client.prompts[0]
     assert template.data["image_style"] not in client.prompts[0]
 
 
@@ -399,7 +400,7 @@ def test_the_fixed_wording_never_counts_as_a_name(tmp_path, template):
 
 
 def test_the_style_names_the_pictures_frame(template):
-    style = load_style("8bitnews-us")
+    style = load_style("8bitnews-us", VERTICAL)
     from studio.scene_images import scene_prompt
     assert "vertical 9:16" in scene_prompt(style, template, "a ballot box")
     screen = scene_prompt(style, template, "a ballot box", screen=True, aspect="4:5")
@@ -412,7 +413,7 @@ def test_scene_and_screen_pictures_leave_room_for_the_plates(template):
     """The plate stack covers the top of a scene shot and, with a source, the top of the screen behind the anchor."""
     from studio.scene_images import scene_prompt
 
-    style = load_style("8bitnews-us")
+    style = load_style("8bitnews-us", VERTICAL)
     assert style["top_room"] in scene_prompt(style, template, "a ballot box")
     assert style["top_room"] in scene_prompt(style, template, "a ballot box", screen=True, aspect="5:4")
 

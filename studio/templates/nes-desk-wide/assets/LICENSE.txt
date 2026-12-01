@@ -1,0 +1,1 @@
+background_layer0.png, desk.png, sample_scene.png: original placeholder pixel art drawn for this repository by studio/scripts/generate_assets.py (build_nes_desk_wide_assets), flat rectangles in NES palette colors computed in code. No third-party material. Dedicated to the public domain under CC0-1.0; commercial use on every platform.

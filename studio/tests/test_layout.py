@@ -13,7 +13,8 @@ from PIL import Image
 
 from studio.builtin_script import BUILTIN_SCRIPT, builtin_timeline
 from studio.channel_assets import load_channel_assets
-from studio.constants import FONT_PX, LOGICAL_W
+from studio.constants import FONT_PX
+from studio.frame import VERTICAL
 from studio.engine import _logo_card, address_lines, content_plate_boxes, render_frame, subtitle_box, subtitle_layout
 from studio.errors import TemplateValidationError
 from studio.template_pkg import load_template
@@ -55,7 +56,7 @@ def test_the_title_alone_goes_to_the_top(nes_desk_dir):
 def test_a_plate_is_centered_and_as_wide_as_its_text(nes_desk_dir, name):
     box, lines = content_plate_boxes(SCENE, {"scene_title", "source_plate"}, load_template(nes_desk_dir), FONT)[name]
     assert box["w"] == max(len(line) for line in lines) * FONT_PX + 6
-    assert abs((box["x"] + box["w"] / 2) - LOGICAL_W / 2) <= 1
+    assert abs((box["x"] + box["w"] / 2) - VERTICAL.logical_w / 2) <= 1
 
 
 # --- subtitles ---
@@ -66,7 +67,7 @@ def test_subtitles_are_big_and_centered(nes_desk_dir):
     assets = load_channel_assets("8bitnews-us")
     box, origins, scale = subtitle_box(template, assets, "DOJ's own lawyer said")
     assert scale == 2 and [line for line, _ in origins] == ["DOJ's own", "lawyer said"]
-    assert abs((box["x"] + box["w"] / 2) - LOGICAL_W / 2) <= 1
+    assert abs((box["x"] + box["w"] / 2) - VERTICAL.logical_w / 2) <= 1
 
 
 def test_a_word_longer_than_a_line_drops_the_cue_to_the_small_font(nes_desk_dir):

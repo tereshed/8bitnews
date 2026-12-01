@@ -1,10 +1,13 @@
 import numpy as np
 from PIL import Image
 
-from studio.constants import LOGICAL_H, LOGICAL_W, OUTPUT_H, OUTPUT_W, SCALE
+from studio.frame import SCALE, VERTICAL
 from studio.palette import Palette, channel_palette_colors
 from studio.quantize import quantize
 from studio.video import upscale_nearest
+
+LOGICAL_W, LOGICAL_H = VERTICAL.size
+OUTPUT_W, OUTPUT_H = VERTICAL.output_size
 
 
 def _random_source_image(w: int, h: int, seed: int) -> Image.Image:
@@ -16,7 +19,7 @@ def _random_source_image(w: int, h: int, seed: int) -> Image.Image:
 def test_quantize_output_size():
     palette = Palette(channel_palette_colors())
     src = _random_source_image(800, 600, seed=1)
-    out = quantize(src, palette)
+    out = quantize(src, palette, LOGICAL_W, LOGICAL_H)
     assert out.size == (LOGICAL_W, LOGICAL_H)
 
 
@@ -24,7 +27,7 @@ def test_quantize_pixels_all_in_palette():
     palette = Palette(channel_palette_colors())
     palette_set = set(palette.hex_colors)
     src = _random_source_image(640, 360, seed=2)  # 16:9, exercises the crop path too
-    out = quantize(src, palette)
+    out = quantize(src, palette, LOGICAL_W, LOGICAL_H)
     colors = out.getcolors(maxcolors=1_000_000)
     assert colors is not None
     for _count, rgb in colors:
@@ -35,14 +38,14 @@ def test_quantize_pixels_all_in_palette():
 def test_quantize_handles_portrait_source():
     palette = Palette(channel_palette_colors())
     src = _random_source_image(300, 1000, seed=3)  # taller than 9:16
-    out = quantize(src, palette)
+    out = quantize(src, palette, LOGICAL_W, LOGICAL_H)
     assert out.size == (LOGICAL_W, LOGICAL_H)
 
 
 def test_upscale_nearest_4x4_blocks_are_monochrome():
     palette = Palette(channel_palette_colors())
     src = _random_source_image(500, 500, seed=4)
-    logical = quantize(src, palette)
+    logical = quantize(src, palette, LOGICAL_W, LOGICAL_H)
     upscaled = upscale_nearest(logical)
     assert upscaled.size == (OUTPUT_W, OUTPUT_H)
     arr = np.array(upscaled)
@@ -56,7 +59,7 @@ def test_upscale_nearest_colors_all_in_palette():
     palette = Palette(channel_palette_colors())
     palette_set = set(palette.hex_colors)
     src = _random_source_image(500, 500, seed=5)
-    logical = quantize(src, palette)
+    logical = quantize(src, palette, LOGICAL_W, LOGICAL_H)
     upscaled = upscale_nearest(logical)
     colors = upscaled.getcolors(maxcolors=1_000_000)
     assert colors is not None

@@ -1,5 +1,6 @@
-"""Encodes a sequence of logical 270x480 frames into the channel's final
-1080x1920 H.264 MP4 (docs/architecture.md §12: '×4 nearest-neighbour...
+"""Encodes a sequence of logical frames (studio.frame: 270x480 for 9:16,
+480x270 for 16:9) into the channel's final H.264 MP4 at ×4 (1080x1920,
+1920x1080; docs/architecture.md §12: '×4 nearest-neighbour...
 (-sws_flags neighbor)'), and builds a PNG contact sheet for inspection
 without needing to open the video."""
 from __future__ import annotations
@@ -10,19 +11,21 @@ from pathlib import Path
 
 from PIL import Image
 
-from .constants import FPS, LOGICAL_H, LOGICAL_W, OUTPUT_H, OUTPUT_W
+from .constants import FPS
+from .frame import SCALE, FrameFormat
 
 # A near-lossless master: the platforms re-encode every upload, and pixel art at x4 is cheap to keep (the
-# 82-s trial: 2.0 MB and 53 dB PSNR at x264's defaults, 2.8 MB and 65 dB here). -refs 4 keeps 1080x1920 at
-# H.264 level 4.0: `-tune animation` doubles the slow preset's references, which would need level 5.0.
+# 82-s trial: 2.0 MB and 53 dB PSNR at x264's defaults, 2.8 MB and 65 dB here). -refs 4 keeps 1080x1920 (and
+# 1920x1080, the same number of macroblocks) at H.264 level 4.0: `-tune animation` doubles the slow preset's
+# references, which would need level 5.0.
 X264_QUALITY = ("-crf", "14", "-preset", "slow", "-tune", "animation", "-refs", "4")
 
 
-def write_frames_png(frames: list[Image.Image], out_dir: Path) -> list[Path]:
+def write_frames_png(frames: list[Image.Image], out_dir: Path, frame_format: FrameFormat) -> list[Path]:
     out_dir.mkdir(parents=True, exist_ok=True)
     paths = []
     for i, frame in enumerate(frames):
-        assert frame.size == (LOGICAL_W, LOGICAL_H), frame.size
+        assert frame.size == frame_format.size, frame.size
         path = out_dir / f"frame_{i:06d}.png"
         frame.save(path)
         paths.append(path)
@@ -30,25 +33,27 @@ def write_frames_png(frames: list[Image.Image], out_dir: Path) -> list[Path]:
 
 
 def upscale_nearest(frame: Image.Image) -> Image.Image:
-    """Exact ×4 pixel replication; mathematically identical to ffmpeg's
-    scale=...:flags=neighbor for an integer scale factor, so the contact
-    sheet (built in Python) and the MP4 (built by ffmpeg below) always
-    agree pixel-for-pixel."""
-    return frame.resize((OUTPUT_W, OUTPUT_H), Image.NEAREST)
+    """Exact ×SCALE pixel replication of a logical frame (whatever its format);
+    mathematically identical to ffmpeg's scale=...:flags=neighbor for an
+    integer scale factor, so the contact sheet (built in Python) and the MP4
+    (built by ffmpeg below) always agree pixel-for-pixel."""
+    return frame.resize((frame.width * SCALE, frame.height * SCALE), Image.NEAREST)
 
 
 def build_contact_sheet(frames: list[Image.Image], out_path: Path) -> None:
-    sheet = Image.new("RGB", (OUTPUT_W, OUTPUT_H * len(frames)))
+    out_w, out_h = frames[0].width * SCALE, frames[0].height * SCALE
+    sheet = Image.new("RGB", (out_w, out_h * len(frames)))
     for i, frame in enumerate(frames):
-        sheet.paste(upscale_nearest(frame), (0, i * OUTPUT_H))
+        sheet.paste(upscale_nearest(frame), (0, i * out_h))
     out_path.parent.mkdir(parents=True, exist_ok=True)
     sheet.save(out_path)
 
 
-def encode_mp4(frames_dir: Path, out_path: Path, duration_s: float, fps: int = FPS, tone_hz: float = 440.0) -> None:
-    """ffmpeg assembles frame_%06d.png (logical 270x480) into an H.264 MP4 at
-    1080x1920, nearest-neighbour scaled, with a test sine tone standing in
-    for the voice track (no TTS in E2a-1)."""
+def encode_mp4(frames_dir: Path, out_path: Path, duration_s: float, frame_format: FrameFormat, fps: int = FPS,
+               tone_hz: float = 440.0) -> None:
+    """ffmpeg assembles frame_%06d.png (logical) into an H.264 MP4 at the
+    format's output size, nearest-neighbour scaled, with a test sine tone
+    standing in for the voice track (no TTS in E2a-1)."""
     out_path.parent.mkdir(parents=True, exist_ok=True)
     cmd = [
         "ffmpeg",
@@ -62,7 +67,7 @@ def encode_mp4(frames_dir: Path, out_path: Path, duration_s: float, fps: int = F
         "-i",
         f"sine=frequency={tone_hz}:duration={duration_s}",
         "-vf",
-        f"scale={OUTPUT_W}:{OUTPUT_H}:flags=neighbor",
+        f"scale={frame_format.output_w}:{frame_format.output_h}:flags=neighbor",
         "-c:v",
         "libx264",
         *X264_QUALITY,
@@ -76,11 +81,10 @@ def encode_mp4(frames_dir: Path, out_path: Path, duration_s: float, fps: int = F
     subprocess.run(cmd, check=True, capture_output=True, text=True)
 
 
-def encode(frames_dir: Path, audio_path: Path, out_path: Path, fps: int = FPS) -> None:
-    """`studio build`'s encode step: frame_%06d.png (logical 270x480) plus a
-    real audio track (voice, or voice+music once E2a-3 lands) into the
-    channel's final H.264/AAC 1080x1920 MP4 -- same ×4 nearest-neighbour
-    scaling as `encode_mp4`, but with real audio instead of a test tone."""
+def encode(frames_dir: Path, audio_path: Path, out_path: Path, frame_format: FrameFormat, fps: int = FPS) -> None:
+    """frame_%06d.png (logical) plus a real audio track into an H.264/AAC MP4
+    at the format's output size -- same ×4 nearest-neighbour scaling as
+    `encode_mp4`, but with real audio instead of a test tone."""
     out_path.parent.mkdir(parents=True, exist_ok=True)
     cmd = [
         "ffmpeg",
@@ -92,7 +96,7 @@ def encode(frames_dir: Path, audio_path: Path, out_path: Path, fps: int = FPS) -
         "-i",
         str(audio_path),
         "-vf",
-        f"scale={OUTPUT_W}:{OUTPUT_H}:flags=neighbor",
+        f"scale={frame_format.output_w}:{frame_format.output_h}:flags=neighbor",
         "-c:v",
         "libx264",
         *X264_QUALITY,
@@ -106,14 +110,15 @@ def encode(frames_dir: Path, audio_path: Path, out_path: Path, fps: int = FPS) -
     subprocess.run(cmd, check=True, capture_output=True, text=True)
 
 
-def encode_video_only(frames_dir: Path, out_path: Path, fps: int = FPS) -> None:
-    """frame_%06d.png (logical 270x480) -> the H.264 1080x1920 picture with
-    no audio; `mux` then adds each soundtrack to this one picture, so
-    video.mp4 and video_no_music.mp4 carry the very same video stream."""
+def encode_video_only(frames_dir: Path, out_path: Path, frame_format: FrameFormat, fps: int = FPS) -> None:
+    """frame_%06d.png (logical) -> the H.264 picture at the format's output
+    size (1080x1920, 1920x1080) with no audio; `mux` then adds each
+    soundtrack to this one picture, so video.mp4 and video_no_music.mp4 carry
+    the very same video stream."""
     out_path.parent.mkdir(parents=True, exist_ok=True)
     cmd = [
         "ffmpeg", "-y", "-framerate", str(fps), "-i", str(frames_dir / "frame_%06d.png"),
-        "-vf", f"scale={OUTPUT_W}:{OUTPUT_H}:flags=neighbor",
+        "-vf", f"scale={frame_format.output_w}:{frame_format.output_h}:flags=neighbor",
         "-c:v", "libx264", *X264_QUALITY, "-pix_fmt", "yuv420p", "-an", str(out_path),
     ]
     subprocess.run(cmd, check=True, capture_output=True, text=True)

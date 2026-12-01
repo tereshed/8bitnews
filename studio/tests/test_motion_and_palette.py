@@ -10,10 +10,12 @@ from PIL import Image
 from studio import engine
 from studio.builtin_script import BUILTIN_SCRIPT, builtin_timeline
 from studio.channel_assets import load_channel_assets
-from studio.constants import LOGICAL_H, LOGICAL_W
+from studio.frame import VERTICAL
 from studio.engine import render_frame
 from studio.template_pkg import load_template
 from studio.timeline import SceneTiming
+
+LOGICAL_W, LOGICAL_H = VERTICAL.size
 
 
 def test_scene_motion_presets_are_selected_round_robin_by_scene_index(nes_desk_dir):
