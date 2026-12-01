@@ -106,13 +106,14 @@
 | Война 1948 года | «la guerra de 1948: para Israel, la Guerra de Independencia; para los palestinos, la Nakba» — оба названия вместе | одно название без другого |
 | Земли после 1967 года | «territorios ocupados por Israel en 1967» (язык резолюции 242 и Corte Internacional de Justicia); позиция Израиля («territorios en disputa») — с атрибуцией | «territorios liberados», «territorios en disputa» от лица канала |
 | Резолюция 242 | спор об артикле звучит: английский текст — «de territorios ocupados», без артикля; испанский и французский — «de los territorios». Израиль опирается на английский текст, арабские страны — на французский | «la ONU exigió la retirada de todos los territorios» как факт |
-| Газа после 2005 года | «Israel retiró sus tropas y sus colonos en 2005, pero siguió controlando las fronteras, el espacio aéreo y el mar de Gaza»; «Israel dice que dejó de ocuparla; la Corte Internacional de Justicia, en su opinión consultiva de 2024, concluyó que Israel sigue teniendo obligaciones de potencia ocupante en la medida de ese control» | «Gaza libre», «cárcel al aire libre» |
+| Газа после 2005 года | «Israel retiró sus tropas y sus colonos en 2005, pero siguió controlando la frontera de Gaza con Israel, su espacio aéreo y su mar» (переход Рафах на границе с Египтом Израиль не держал); «Israel dice que dejó de ocuparla; la Corte Internacional de Justicia, en su opinión consultiva de 2024, concluyó que Israel sigue teniendo obligaciones de potencia ocupante en la medida de ese control» | «Gaza libre», «cárcel al aire libre» |
 | Ограничения с 2007 года | «restricciones de Israel y Egipto a la entrada y salida de personas y mercancías»; «bloqueo» — с атрибуцией («lo que la ONU llama bloqueo»), обоснование Израиля — тоже | «asedio», «cerco» от лица канала |
 | Поселения | «asentamientos», «colonos» (как в резолюции 2334 на испанском) | «colonias» |
 | Святое место в Иерусалиме | «el Monte del Templo, para los judíos, o la Explanada de las Mezquitas, para los musulmanes» — оба названия | одно название |
-| Нападение на мирных жителей | «atentado» — для нападений обеих сторон одним словом; кто его совершил — по правилу раздела «Обвинения в истории» | «ataque» для одних и «atentado» для других; «masacre» от лица канала |
+| Нападение на гражданских | «atentado» — умышленное нападение на гражданских, установленное документом, комиссией или заявлением исполнителя, кто бы его ни совершил; кто его совершил — по разделу «Обвинения в истории» | разные слова для одного действия в зависимости от стороны; «masacre» от лица канала |
+| Военная операция, где погибли гражданские | по действию: «la operación / el ataque …, en el que murieron N civiles, según X»; название операции — цитатой | «atentado», если умысел против гражданских не установлен документом, комиссией или заявлением исполнителя |
 | Военные действия армий и групп | «ofensiva», «operación militar», «combates», «bombardeos»; название операции — цитатой | «represalia», «castigo», «liberación» от лица канала |
-| До 1948 года | «la población árabe de Palestina», «la población judía de Palestina»; Палестина — название османского региона и британского мандата | «Eretz Israel» и «Palestina histórica» от лица канала (только с атрибуцией) |
+| До 1948 года | «la población árabe de Palestina», «la población judía de Palestina»; Палестина — название региона (провинции с таким именем у Османской империи не было: были округа Иерусалима, Наблуса и Акко) и британского мандата | «Eretz Israel» и «Palestina histórica» от лица канала (только с атрибуцией) |
 | Квалификации | genocidio, crímenes de guerra, terrorismo, apartheid, limpieza étnica — только с атрибуцией (уровень 3) | — |
 | Сравнения | — | сравнения с Холокостом и нацизмом не звучат ни в чьих цитатах |
 
@@ -125,10 +126,14 @@
 режиме (`policy.md`, «Исторические серии»):
 - **Событие, по которому не было суда,** излагаем по документам и выводам комиссий, с атрибуцией: «según la comisión
   Shaw», «según un informe de la ONU de 1956». Нет документа или комиссии — версии сторон уровнем 2.
-- **По имени** как исполнителя называем только того, кого осудил суд (приговор с датой и судом), или того, кто сам
-  взял ответственность. Остальных — описанием без имени: «un colono israelí armado», «un comando palestino».
-  Организацию называем, если её действие установлено документом или комиссией либо она сама его взяла на себя,
-  с атрибуцией.
+- **Человека** исполнителем по имени называем, только если его осудил суд (приговор с датой) или он сам взял
+  ответственность. Остальных — описанием без имени: «un colono israelí armado», «un comando palestino».
+- **Суд** называем по названию и стране. Приговор суда страны — участницы конфликта (британского мандатного,
+  израильского, в том числе военного, иорданского, египетского, палестинского) даём с атрибуцией: «condenado por un
+  tribunal militar israelí», «según la sentencia de un tribunal británico del Mandato».
+- **Организацию** (армию, вооружённую группу, ведомство) называем исполнителем, если её действие установлено
+  документом или выводом комиссии либо она сама взяла его на себя, — с атрибуцией: «según la comisión X», «el Ejército
+  israelí informó de que…», «el Irgun reivindicó…» (`policy.md`, «Исторические серии»).
 - **Политиков и военных** называем по должности и решению, которое они приняли открыто (подписал, объявил,
   приказал по документу), без приписывания умысла.
 - **Испанская политика** — только через официальные акты и голосования: решение Совета министров, BOE, голосование
@@ -154,10 +159,25 @@
   - числах: OCHA oPt (с 2008 года), B'Tselem (израильская НКО), данных правительства и армии Израиля, данных
     Минздрава Газы (с оговорками ниже);
   - взгляде сторон — только как «как это видит сторона», парой: palquest.org (Institute for Palestine Studies)
-    и Jewish Virtual Library (AICE); также сайты правительства Израиля и кнессета, PASSIA.
+    и Jewish Virtual Library (AICE); также сайты правительства Израиля, документы ООП и Палестинской администрации
+    (Декларация независимости 1988 года, A/43/827, — пара к Декларации независимости Израиля 1948 года; Палестинская
+    национальная хартия, Avalon), PASSIA, лекции и доклады палестинских историков на сайтах ООН.
   Другое серьёзное издание или научная работа — с причиной в `note`.
-- **Обе стороны в каждом эпизоде.** В досье эпизода есть хотя бы один источник, излагающий израильский взгляд,
-  и хотя бы один — палестинский.
+- **Обе стороны в каждой главе.** У каждой главы в досье есть хотя бы один источник, излагающий израильский взгляд,
+  и хотя бы один — палестинский. Палестинская сторона — не от одного издателя: кроме palquest и palestine-studies
+  (оба — Institute for Palestine Studies) хотя бы один источник из списка выше.
+- **Исследования ООН для Комитета по правам палестинского народа (CEIRPP, UNISPAL)** — не нейтральный справочник,
+  а работы, которые излагают арабскую правовую позицию: сторона — палестинская, факты из них — только даты
+  и документы.
+- **Страница закрыта для агента.** palquest, palestine-studies.org, Britannica, gov.il и CWGC отвечают 403 и на `curl`,
+  и на WebFetch, а hub их принимает по копии в Wayback (`source_check.py` пишет `archived`). Такую страницу читаем
+  по этой копии: `https://web.archive.org/web/<timestamp>id_/<url>` (timestamp — из вывода `source_check.py`), а если
+  копия `id_` приходит сжатой zstd и `curl` её не распаковывает (так у palquest 01.12.2026), — та же копия без `id_`:
+  `https://web.archive.org/web/<timestamp>/<url>`. В копии механически находим фрагмент, который подтверждает факт,
+  как требует `research/_common.md` для цитат (`curl -sL` и поиск по тексту без тегов). Ссылка в досье — на саму
+  страницу, не на копию. Нет фрагмента в копии — ссылку не берём.
+- **`outlet` — короткое имя издания:** «Britannica», «Jewish Virtual Library», «palquest (Institute for Palestine
+  Studies)», «ONU (UNISPAL)». Оно уходит в описание на YouTube, а там на всё описание 5 000 байт.
 - **Цифры обеих сторон — с оговоркой каждый раз:** «según el Ministerio de Sanidad de Gaza, controlado por Hamás»
   и «según el Ejército israelí». Если есть независимая оценка (ООН, научная работа), она звучит рядом.
 - **EFE и RTVE** — «(medio estatal)» и не единственная опора: правительство Испании само участник спора (признание
@@ -210,6 +230,7 @@
   и звуке, не в описании. Атрибуция отрывка сохраняется: фраза «Para Israel, …» не обрезается до «…».
 - **Финал Short** — «El episodio completo, en el canal.» Подписку не просим: она в эпизоде.
 - **Сборка** — как обычный Short канала: профиль `channels/8bitnews-es` (9:16, 45–65 с), без музыки, тот же рассказчик.
+  В сценарии Short — `series` его эпизода (`{"id": "gaza", "episode": N}`); лимиты остаются новостными.
   Сценарий Short проверяют Script (редактор) и Legal, готовый ролик — Legal final и ✅ владельца.
 - **Вне hub.** Short серии не регистрируется в hub как сюжет и не ставится в слоты новостей; загружается вручную,
   «связанное видео» на эпизод ставится в момент выхода эпизода (`upload-checklist.md`).
@@ -224,9 +245,11 @@
   и хэштегов кампаний сторон.
 - **Теги YouTube** — 5–15: события и документы эпизода, «historia de Gaza», «conflicto palestino-israelí».
   Новостной тег `análisis de noticias` не ставим: эпизод — история, а не новость.
-- **Описание** — по шаблону YouTube из `channels/8bitnews-es/metadata.md` с отличиями: главы таймкодами, полный
-  список источников прямо в описании вместо страницы источников, дословная строка «Aviso sobre IA»
-  (`upload-checklist.md`).
+- **Описание** — по шаблону YouTube из `channels/8bitnews-es/metadata.md` с отличиями: главы таймкодами; вместо
+  страницы источников — все источники, на которые опирается сценарий (источники фактов, групп и кластеров, на которые
+  ссылаются сцены), а если они не помещаются в 5 000 байт описания — короткая форма без заголовков
+  (`newsroom/tools/sources_block.py --budget`, `policy.md`, «Исторические серии»); дословная строка «Aviso sobre IA»
+  (`upload-checklist.md`). Полное досье — в архиве серии (`upload-checklist.md`, шаг 6).
 
 ## Комментарии
 
@@ -264,16 +287,24 @@
   — державы и организации (их нет — одна фраза об этом); `unknown` — что историки оспаривают или что неизвестно;
 - `polls` — пусто.
 
-**Research.** local_press_analyst собирает стороны (`groups`), world_press_analyst — державы и организации
-(`clusters`). `outlets_reviewed` (не меньше 6) у обоих — источники белого списка, которые аналитик действительно
-прочитал: у local_press_analyst `leaning: unknown`; у world_press_analyst `ownership` по издателю (энциклопедии,
-университеты, НКО — `private`; общественные вещатели — `public_broadcaster`; сайты правительств и межгосударственных
-организаций — `state_funded`). Это поле hub не проверяет; пометку «(medio estatal)» ставит не оно, а `sources.yaml`.
+**Research.** Где правило роли рассчитано на новость, в эпизоде действует это:
+- **fact_researcher** (п. 3) раскладывает эпизод на 25–40 фактов, а не на 8–12;
+- **local_press_analyst** собирает стороны (`groups`); **world_press_analyst** — державы и организации (`clusters`);
+- `outlets_reviewed` (не меньше 6) у обоих — источники белого списка, которые аналитик действительно прочитал:
+  у local_press_analyst `leaning: unknown`; у world_press_analyst `ownership` по издателю (энциклопедии, университеты,
+  НКО — `private`; общественные вещатели — `public_broadcaster`; сайты правительств и межгосударственных организаций —
+  `state_funded`). Это поле hub не проверяет;
+- **world_press_analyst** (п. 5): `state_funded` у gov.il, сайтов ООН, Hansard и других документов правительств
+  и организаций — не государственное СМИ. В `position` кластера их не называем «state-funded» и «(medio estatal)»:
+  пометка — только у изданий с `ownership: state_funded` или `state_controlled` в `countries/es/sources.yaml`
+  (её проверяет `state_media_check.py`).
 
 **`script`:**
-- `channel_id` — `8bitnews-es`; `duration_s` — 370–480; `serious_mode: true`; `music.enabled: false`;
-- бюджет слов — из `series/gaza/channels/8bitnews-es/channel.yaml`: в счёте слов (п. 10 `scriptwriter.md`) путь
-  к профилю — этот, а не `channels/8bitnews-es/channel.yaml`;
+- `channel_id` — `8bitnews-es`; `series` — `{"id": "gaza", "episode": N}`: без этого поля контракт держит сценарий
+  в новостных 180 с и 14 сценах; `duration_s` — 370–480; `serious_mode: true`; `music.enabled: false`;
+- бюджет слов и длина — из `series/gaza/channels/8bitnews-es/channel.yaml`, а не из `channels/8bitnews-es/channel.yaml`:
+  у scriptwriter в счёте слов (п. 10) путь к профилю — этот; у **script_editor** (п. 3) бюджет, минимум слов
+  и диапазон `duration_s` сверяются с этим профилем (300–600 с, в сценарии 370–480), а не с новостными 45–65 с;
 - `blocks` сцен: холодное начало и заставка — `hook`; «что нужно знать» — `known` (факты с `is_new: false`); что
   произошло в главе — `whats_new` (факты главы); как видит каждая сторона и что спорно — `local` (`group_ids`);
   державы и организации — `world` (`cluster_ids`); что неизвестно или оспаривается историками — `unknown`; финал —

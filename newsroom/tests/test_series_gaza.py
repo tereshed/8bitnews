@@ -92,7 +92,32 @@ def test_pilot_briefs_have_checked_sources_from_both_sides(n):
         assert re.match(r"^https?://", s["url"]) and "wikipedia.org" not in s["url"], s["url"]
         assert s["check"] == "ok" or s["check"].startswith("archived https://web.archive.org/"), s["url"]
         assert s["confirmed_by"].strip(), s["url"]
-        assert s["claims"], s["url"]
+        assert set(s["claims"]) <= set(brief["claims"]), s["url"]
+
+
+@pytest.mark.parametrize("n", [1, 2])
+def test_every_chapter_has_a_source_from_each_side(n):
+    """rules.md, «Источники»: each chapter rests on at least one Israeli-view and one Palestinian-view source."""
+    brief = EPISODES[n]["brief"]
+    for chapter in brief["chapters"]:
+        sides = {s["side"] for s in brief["sources"] if set(s["claims"]) & set(chapter["claims"])}
+        assert {"israeli", "palestinian"} <= sides, chapter["title"]
+
+
+@pytest.mark.parametrize("n", [1, 2])
+def test_the_palestinian_side_is_not_one_publisher(n):
+    """palquest.org and palestine-studies.org are both the Institute for Palestine Studies."""
+    ips = ("palquest.org", "palestine-studies.org")
+    others = [s["url"] for s in EPISODES[n]["brief"]["sources"]
+              if s["side"] == "palestinian" and not any(d in s["url"] for d in ips)]
+    assert others, n
+
+
+def test_the_ceirpp_study_is_not_neutral():
+    for e in PLAN["episodes"]:
+        for s in (e.get("brief") or {}).get("sources", []):
+            if "CEIRPP" in s["outlet"] or "origins-and-evolution" in s["url"]:
+                assert s["side"] == "palestinian", s["url"]
 
 
 def test_rule_texts_point_at_the_series_files():

@@ -8,7 +8,7 @@
 #   first_side  — чья позиция звучит первой в главе 1 (israeli | palestinian); главы дальше чередуют;
 #   visual_set  — набор картинок эпохи для `visual` (по-английски); track — трек эпохи из music/catalog.yaml (null —
 #                 не выбран: эмбиент-треков в каталоге пока нет, эпизод выходит без музыки);
-#   published   — {date, youtube_id} после выхода (upload-checklist.md, шаг 4).
+#   published   — {date, youtube_id} после выхода (upload-checklist.md, шаг 5).
 # Брифы с источниками — только у эпизодов пилота. Источники проверены newsroom/tools/source_check.py (как hub)
 # и прочитаны 01.12.2026: `check` — вывод инструмента (`archived` — проходит только копией в Wayback), `confirmed_by` —
 # дословный фрагмент страницы (или её проверенной копии), который подтверждает claims. В брифе только прошедшие ссылки.
@@ -115,7 +115,7 @@ episodes:
         events:
         - 'Первая алия (1882-1903): по разным источникам 25-35 тысяч человек, почти половина уехала'
         - 'Вторая алия (1904-1914): 35-40 тысяч, почти половина уехала'
-        - Покупки земли и выселение арендаторов (по palquest)
+        - Покупки земли и выселение арендаторов: по palquest, это признал уже в 1907 году сионист Ицхак Эпштейн
         - 'После 1908 года — арабская пресса: al-Karmil в Хайфе (1908), Filastin в Яффе (1911)'
         key_questions:
         - Кто продавал землю и что стало с теми, кто на ней работал?
@@ -123,23 +123,23 @@ episodes:
         sides:
           israeli: Сельскохозяйственные поселения (мошавы) и возрождение иврита; трудности и арабское противодействие (JVL, Национальная
             библиотека Израиля)
-          palestinian: Выселение арендаторов и «сионистская угроза» в арабской прессе (palquest, Jerusalem Quarterly)
+          palestinian: Выселение арендаторов и «сионистская угроза» в арабской прессе (palquest, Jerusalem Quarterly); своя земля и народ — в Декларации независимости 1988 года (ООН, A/43/827)
         disputed:
         - point: Выселение арендаторов
-          wording: 'Уровень 2, с атрибуцией в начале фразы: «Según los historiadores palestinos, …». Источника израильской стороны
-            об этом в брифе нет — Research ищет его (open_questions).'
+          wording: 'Уровень 2, с атрибуцией в начале фразы: «Según palquest, ya en 1907 el sionista Yitzhak Epstein reconoció
+            que las compras de tierras habían provocado el desalojo de campesinos arrendatarios palestinos.» Фрагмент — в источнике
+            palquest «Colonization and Dispossession» (confirmed_by и note).'
         - point: Размер алий
           wording: 'Диапазон: «entre veinticinco y treinta y cinco mil personas»; что почти половина уехала, говорят и JVL, и
             Britannica.'
         gaza: Новые поселения возникают далеко от Газы; одной фразой, если источник найдётся, иначе не говорим.
       open_questions:
-      - 'Источник израильской стороны о покупках земли и судьбе арендаторов (1c): в проверенных ссылках его нет'
       - 'Петиции в Стамбул против иммиграции (1d): документа не нашли; ближайшее — суд над редактором al-Karmil (1910, palquest)'
       - 'Real Instituto Elcano и CIDOB об этом периоде ничего не дали: испаноязычных источников в эпизоде нет'
       sources_checked:
         date: '2026-12-01'
-        checked: 41
-        passed: 25
+        checked: 45
+        passed: 26
       sources:
       - url: https://www.palquest.org/en/highlight/31097/i-ottoman-rule
         outlet: Interactive Encyclopedia of the Palestine Question (palquest), Institute for Palestine Studies
@@ -442,6 +442,19 @@ episodes:
         confirmed_by: the census alone provides us with details on more than 3,000 households and 20,000 individuals in Gaza city
         numbers: 'Ottoman census of 1905: >3,000 households, 20,000 individuals in Gaza city'
         note: 'Not on the whitelist: university research project page (same Gaza project).'
+      - url: https://unispal.un.org/pdfs/6EB54A389E2DA6C6852560DE0070E392.pdf
+        outlet: ONU (UNISPAL), documento A/43/827
+        title: 'Letter dated 18 November 1988 from the Permanent Representative of Jordan (A/43/827-S/20278), annex III: Declaration
+          of Independence'
+        side: palestinian
+        kind: primary
+        claims:
+        - 1f
+        check: ok
+        confirmed_by: in the land of Palestine was the Palestinian Arab people brought forth
+        note: 'PLO document (Palestine National Council, Algiers, 15 Nov 1988) circulated by the UN: the Palestinian starting point,
+          the pair to Israel''s 1948 Declaration of Independence. Not an IPS source. Text read from the PDF with pypdf on 01.12.2026.
+          The Spanish PDF on digitallibrary.un.org passes the check too, but its scanned text is too garbled to match a quote.'
     published: null
 
   - n: 2
@@ -540,16 +553,17 @@ episodes:
           wording: «Para Israel, el Mandato dio validez internacional al hogar nacional judío; para los palestinos, negó a la
             mayoría árabe el derecho a decidir.»
         - point: Апрель 1920 года
-          wording: Город — Иерусалим (Britannica, JVL; у palquest «Яффа», цифры совпадают с Иерусалимом); погибших евреев 5 или
-            6 — «cinco o seis».
+          wording: 'Город — Иерусалим (Britannica, JVL; у palquest «Яффа», но его цифры совпадают с Иерусалимом). Обе цифры
+            с атрибуцией: «Según la Jewish Virtual Library, murieron seis judíos y unos doscientos resultaron heridos. Según
+            palquest, murieron cinco judíos y cuatro palestinos; hubo unos doscientos heridos judíos y veintiún palestinos.»'
         gaza: Газа — центр округа при британском управлении; одной фразой.
       open_questions:
       - 'history.state.gov о декларации Бальфура больше не открывается (404, без архива): брать Avalon, Britannica, JVL'
       - Выселение жителей Газы в 1917 году — подтвердить источником, иначе не говорить
       sources_checked:
         date: '2026-12-01'
-        checked: 40
-        passed: 30
+        checked: 44
+        passed: 32
       sources:
       - url: https://avalon.law.yale.edu/20th_century/balfour.asp
         outlet: Avalon Project, Yale Law School
@@ -616,7 +630,7 @@ episodes:
       - url: https://www.un.org/unispal/history2/origins-and-evolution-of-the-palestine-problem/part-i-1917-1947/
         outlet: United Nations, UNISPAL - 'The Origins and Evolution of the Palestine Problem' (study prepared for the CEIRPP)
         title: Part I (1917-1947) - Question of Palestine
-        side: neutral
+        side: palestinian
         kind: reference
         claims:
         - 2b
@@ -625,9 +639,9 @@ episodes:
         check: ok
         confirmed_by: Palestine, which had under the Sykes-Picot plan been destined for international administration, in the end
           passed by mutual consent into British tutelage
-        note: UN document, but written for the Committee on the Exercise of the Inalienable Rights of the Palestinian People;
-          its commentary follows the Arab legal case (e.g. calls the Mandate 'a perversion of its raison d'etre'). Use for dates
-          and quoted documents; attribute opinions.
+        note: Not a neutral reference, a study written for the UN Committee on the Exercise of the Inalienable Rights of the
+          Palestinian People (CEIRPP), so its side is palestinian; its commentary follows the Arab legal case (e.g. calls the
+          Mandate 'a perversion of its raison d'etre'). Use for dates and quoted documents; attribute opinions.
       - url: https://www.un.org/unispal/es/history/
         outlet: Naciones Unidas, UNISPAL (en español)
         title: Historia de la Cuestión de Palestina - La cuestión de Palestina
@@ -837,6 +851,7 @@ episodes:
         side: israeli
         kind: primary
         claims:
+        - 2c
         - 2f
         check: archived https://web.archive.org/web/20240409234252/https://www.gov.il/en/departments/general/declaration-of-establishment-state-of-israel
         confirmed_by: This right was recognized in the Balfour Declaration of the 2nd November, 1917, and re-affirmed in the Mandate
@@ -891,6 +906,32 @@ episodes:
         confirmed_by: makes it impossible for anyone to contend that Palestine was excluded from the area which Sir Henry McMahon
           had accepted
         note: palquest's copy of the 1939 Cmd. 5974 committee report (same text as the UNISPAL and JVL copies).
+      - url: https://avalon.law.yale.edu/20th_century/plocov.asp
+        outlet: Avalon Project, Yale Law School
+        title: The Palestinian National Charter
+        side: palestinian
+        kind: primary
+        claims:
+        - 2c
+        - 2e
+        - 2f
+        check: ok
+        confirmed_by: the Mandate for Palestine, and everything that has been based upon them, are deemed null and void
+        note: 'PLO Palestinian National Charter (1968), article 20: the PLO''s own view of the Balfour Declaration and the Mandate.
+          A document of 1968, so in the episode it is «la Carta Nacional Palestina de la OLP, de 1968», not a voice of 1922. Not
+          an IPS source.'
+      - url: https://www.un.org/unispal/wp-content/uploads/2017/10/Lecture-by-Prof.-Rashid-Khalidi-100-years-since-Balfour-Decl-UN-2Nov2017.pdf
+        outlet: 'ONU (UNISPAL): conferencia de Rashid Khalidi'
+        title: The Balfour Declaration from the Perspective of the Palestinian People (United Nations, 2 November 2017)
+        side: palestinian
+        kind: perspective
+        claims:
+        - 2c
+        check: ok
+        confirmed_by: the Balfour Declaration in effect constituted a declaration of war by the British Empire on the indigenous
+          population of the land it was promising to the Jewish people as a National Home
+        note: A Palestinian-American historian (Columbia University) at the UN on the centenary; a perspective, always attributed
+          to him. Text read from the PDF with pypdf on 01.12.2026.
     published: null
 
   - n: 3

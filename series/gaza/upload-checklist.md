@@ -17,10 +17,17 @@
 - [ ] **Архив.** Отправить источники досье в Wayback через hub, как это делает конвейер после одобрения досье
       (нужны `HUB_URL` и `HUB_API_KEY`):
       `python3 -c 'import json,sys; sys.path.insert(0,"newsroom/tools"); from hublib import Hub; print(Hub().archive_sources(json.load(open(sys.argv[1]))))' /tmp/research_dossier.json`
-- [ ] **Список источников** для описания — кодом, не руками:
-      `/opt/homebrew/bin/python3.12 newsroom/tools/sources_block.py /tmp/research_dossier.json --script /tmp/script.json --check`.
-      Пометки «(de pago)» и «(medio estatal)» и архивные копии умерших страниц инструмент ставит сам. В stderr — размер:
-      всё описание YouTube — до 5 000 байт.
+- [ ] **Список источников** для описания — кодом, не руками, и последним: сначала соберите описание без списка
+      (шаг 1, на месте списка — пусто) в файл и узнайте его размер: `wc -c < /tmp/description.txt`. Бюджет списка —
+      5 000 байт YouTube минус этот размер минус запас 100:
+      `/opt/homebrew/bin/python3.12 newsroom/tools/sources_block.py /tmp/research_dossier.json --script /tmp/script.json --check --budget <бюджет>`.
+      - В списке — источники фактов, групп и кластеров, на которые ссылается сценарий, а не всё досье
+        (`policy.md`, «Исторические серии»).
+      - Пометки «(de pago)» и «(medio estatal)» инструмент ставит сам. Умершую страницу (404, «не найдено», сайт
+        недоступен) он даёт архивной копией, страницу, закрытую только для ботов, — живой ссылкой, как hub.
+      - Не помещается полный список — инструмент сам печатает короткую форму без заголовков (издание, дата,
+        ссылка) и пишет это в stderr. Код 3 — не помещается и она: сократите суть или главы, список не режьте.
+        Код 1 — битая ссылка (её меняет Research), 2 и 4 — не тот файл.
 - [ ] **Главы** — таймкоды начала каждой главы (сцена, чей `on_screen_text` начинается с «Capítulo»):
       ```
       python3 - out/<эпизод> <<'EOF'
@@ -40,8 +47,8 @@
 
 ## 1. Описание
 
-По шаблону YouTube из `channels/8bitnews-es/metadata.md` с тремя отличиями: главы, полный список источников вместо
-страницы источников, ссылка на плейлист. Заголовок, суть и хэштеги — из `metadata.youtube` одобренного сценария.
+По шаблону YouTube из `channels/8bitnews-es/metadata.md` с тремя отличиями: главы, источники сценария списком
+вместо страницы источников (шаг 0), ссылка на плейлист. Всё описание — до 5 000 байт. Заголовок, суть и хэштеги — из `metadata.youtube` одобренного сценария.
 Строку «Aviso sobre IA» не меняем ни на букву (`countries/es/legal.md#ai-disclosure`).
 
 ```
@@ -109,7 +116,17 @@ el canal el {дата}»), источники — те, на которые сс
 - [ ] End screen и chapters — у Short их нет.
 - [ ] Schedule — тизер накануне выхода эпизода (эпизод уже загружен и стоит в расписании), отрывок — после выхода.
 
-## 4. В момент выхода эпизода
+## 4. После обработки на YouTube
+
+hub после загрузки сверяет видео с тем, что просил (`internal/publisher/publisher.go`, `notAsAsked`). Вручную — то же,
+когда Studio закончит обработку (Content → видео → Details):
+- [ ] Visibility — **Private** с расписанием (Scheduled), а не Public и не Unlisted.
+- [ ] Дата и время расписания — ровно те, что выбрал владелец (по Мадриду).
+- [ ] Altered content — **Yes**: метка AI на месте.
+- [ ] Обложка — наша, а не кадр YouTube (hub ставит её только после обработки: до неё Short мог оставить свой кадр).
+Что-то не так — исправить в Studio и проверить ещё раз; не получается — владельцу, ролик с расписания снять.
+
+## 5. В момент выхода эпизода
 
 - [ ] Эпизод стал Public: проверить главы на шкале, субтитры, обложку, конечную заставку, плейлист.
 - [ ] **Связанное видео** у каждого Short этого эпизода: Content → Shorts → Short → Details → Related video → эпизод →
@@ -117,3 +134,26 @@ el canal el {дата}»), источники — те, на которые сс
 - [ ] В описании Short — ссылка на эпизод вместо даты.
 - [ ] В `series/gaza/episodes.yaml` у эпизода — `published: {date: "ГГГГ-ММ-ДД", youtube_id: "…"}`: следующий эпизод
       берёт это в `prior_coverage`, а Shorts — в описание.
+
+## 6. Архив серии (не меньше 4 лет)
+
+`policy.md` («Претензии и хранение»): досье, сценарий, отчёты Legal и исходники ролика храним не меньше 4 лет — это
+главное доказательство добросовестности канала. Новостные ролики хранит hub; эпизоды серии в hub не попадают, поэтому
+архив серии — отдельный. Предложение (ничего пока не загружено, нужно ✅ владельца):
+- **Где** — бакет R2 `8bitnews-media`, тот же, где hub хранит ролики, под префиксом `series/gaza/ep<N>/` (Short —
+  `series/gaza/ep<N>/short<K>/`). hub из этого бакета ничего не удаляет и читает только `releases/`
+  (`internal/costs/sync.go`), так что `series/` ему не мешает.
+- **Что** — `research_dossier.json`, `story_brief.json`, `script.json`, все `legal_review` (по сценарию и по ролику),
+  отчёт QA, если был, `description.txt` (как ушло на YouTube), `package.json`, `video.mp4`, `cover.png`,
+  `subtitles.srt`, `timeline.json`, ключевые кадры; файл `README.txt` с id задач и артефактов PolyMaths, датой выхода
+  и id видео на YouTube.
+- **Как** — ключом из `~/.config/8bitnews/deploy.env` (`R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`,
+  `R2_MEDIA_BUCKET`), `rclone` без файла конфигурации:
+  ```
+  set -a; . ~/.config/8bitnews/deploy.env; set +a
+  RCLONE_CONFIG_R2_TYPE=s3 RCLONE_CONFIG_R2_PROVIDER=Cloudflare RCLONE_CONFIG_R2_ENDPOINT="$R2_ENDPOINT" \
+  RCLONE_CONFIG_R2_ACCESS_KEY_ID="$R2_ACCESS_KEY_ID" RCLONE_CONFIG_R2_SECRET_ACCESS_KEY="$R2_SECRET_ACCESS_KEY" \
+    rclone copy archive/ep<N>/ "r2:$R2_MEDIA_BUCKET/series/gaza/ep<N>/" --immutable
+  ```
+  `--immutable` не перезаписывает уже сохранённое: новая версия файла — под новым именем (`script.v2.json`).
+- **Когда** — в день выхода эпизода, вместе с шагом 5.
