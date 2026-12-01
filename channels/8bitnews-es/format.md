@@ -2,6 +2,8 @@
 
 Читают сценарист и редактор (Script), продюсер (Video), `content_validator` (QA) и `platform_reviewer` (Legal).
 Правила `countries/es/policy.md` важнее этого файла: если формат с ними расходится, действует policy.
+Этот формат — для новостных роликов. Эпизоды исторической серии канала и их Shorts-промо делаются по своему
+формату: `series/gaza/rules.md` («Gaza, historia de un conflicto», `policy.md`, «Исторические серии»).
 
 ## Идея
 
