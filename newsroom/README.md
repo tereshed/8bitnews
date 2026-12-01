@@ -27,6 +27,8 @@
 - `tools/state_media_check.py` — analyst и fact_checker проверяют, что досье называет государственными издания с
   `ownership: state_funded` или `state_controlled` из `sources.yaml`: в `note` факта, позиции кластера, каждом
   предложении кластера и `review`, где издание названо, и строкой в `risks`. Издание узнаётся по домену и по перепечатке, как в hub.
+- `tools/series_brief.py` — `story_brief` эпизода исторической серии из её плана (`series/<id>/episodes.yaml`):
+  editor его не пишет, hub эпизод не регистрирует (`series/gaza/rules.md`, «Поля контрактов»).
 - `tools/sources_block.py` — список источников сценария для описания ролика, который загружают вручную, без hub
   (эпизоды исторической серии, `countries/es/policy.md`, «Исторические серии»): те же источники, порядок и пометки,
   что в блоке источников hub, но все, а не 8; с `--check` — после `source_check.py`, с `--budget` — короткая форма,

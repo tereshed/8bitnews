@@ -263,7 +263,7 @@
 Агенты работают по своим обычным промптам. Контракты рассчитаны на новость, поэтому в эпизоде серии поля
 означают следующее (задача пилота ссылается на этот раздел).
 
-**`story_brief`** собирается из брифа эпизода в `episodes.yaml`, editor его не пишет:
+**`story_brief`** собирается кодом из брифа эпизода в `episodes.yaml`, editor его не пишет: `python3 newsroom/tools/series_brief.py series/gaza N --check`. Готовые файлы пилота — `series/gaza/briefs/epNN.story_brief.json` (тест сверяет их с планом). Поля:
 - `story` — серия: `title` «Gaza, historia de un conflicto», `summary` — что серия рассказывает;
 - `development.summary` — эпоха и события эпизода; `development.reported_at` — начало эпохи эпизода (`epoch.from`),
   например `1915-01-01T00:00:00Z`; `hub_development_id` — `null`;

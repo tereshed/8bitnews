@@ -1,0 +1,255 @@
+{
+  "channel_id": "8bitnews-es",
+  "country": "ES",
+  "language": "es-ES",
+  "story": {
+    "title": "Gaza, historia de un conflicto",
+    "summary": "«Gaza, historia de un conflicto»: a chronological history series of 15 episodes on the conflict over Gaza, from late Ottoman Palestine to the courts and truces after 2023, told neutrally and by facts, with each side's view attributed (series/gaza/rules.md).",
+    "started_at": "1881-01-01",
+    "hub_story_id": null
+  },
+  "development": {
+    "summary": "Episode 2, «1915–1922: promesas cruzadas y el Mandato británico»: 1915-1922: the Hussein-McMahon correspondence and the dispute over whether Palestine was excluded, the Sykes-Picot Agreement, the Balfour Declaration, the three battles of Gaza in 1917, and the League of Nations Mandate for Palestine (approved 24 July 1922) with the Churchill White Paper and the Palestine Arab Congresses' rejection.",
+    "reported_at": "1915-01-01T00:00:00Z",
+    "hub_development_id": null
+  },
+  "prior_coverage": [
+    {
+      "release_id": null,
+      "published_at": "unpublished",
+      "covered": "Episode 1 «Orígenes: Palestina hasta 1914»: Capítulo uno. 1881: quién vivía en Palestina; Capítulo dos. 1897: el sionismo, entre pogromos y Basilea; Capítulo tres. 1908: tierras, moshavot y la primera oposición árabe"
+    }
+  ],
+  "why_now": "Episodio 2 de la serie Gaza, historia de un conflicto",
+  "seed_sources": [
+    {
+      "url": "https://avalon.law.yale.edu/20th_century/balfour.asp",
+      "outlet": "Avalon Project, Yale Law School",
+      "published_at": "unknown",
+      "kind": "primary",
+      "title": "The Avalon Project : Balfour Declaration November 2, 1917"
+    },
+    {
+      "url": "https://avalon.law.yale.edu/20th_century/sykes.asp",
+      "outlet": "Avalon Project, Yale Law School",
+      "published_at": "unknown",
+      "kind": "primary",
+      "title": "The Avalon Project : The Sykes-Picot Agreement : 1916"
+    },
+    {
+      "url": "https://avalon.law.yale.edu/20th_century/palmanda.asp",
+      "outlet": "Avalon Project, Yale Law School",
+      "published_at": "unknown",
+      "kind": "primary",
+      "title": "The Avalon Project : The Palestine Mandate"
+    },
+    {
+      "url": "https://avalon.law.yale.edu/20th_century/brwh1922.asp",
+      "outlet": "Avalon Project, Yale Law School",
+      "published_at": "unknown",
+      "kind": "primary",
+      "title": "The Avalon Project : British White Paper of June 1922"
+    },
+    {
+      "url": "https://www.un.org/unispal/document/auto-insert-199699/",
+      "outlet": "United Nations, UNISPAL (UK Cmd. 5974, 1939)",
+      "published_at": "unknown",
+      "kind": "primary",
+      "title": "McMahon-Husain correspondence - Report of Arab-UK committee - UK documentation Cmd. 5974/Non-UN document (excerpts) - Question of Palestine"
+    },
+    {
+      "url": "https://www.un.org/unispal/document/auto-insert-201057/",
+      "outlet": "United Nations, UNISPAL (League of Nations C.529.M.314.1922.VI)",
+      "published_at": "unknown",
+      "kind": "primary",
+      "title": "Mandate for Palestine - League of Nations - Question of Palestine"
+    },
+    {
+      "url": "https://www.un.org/unispal/history2/origins-and-evolution-of-the-palestine-problem/part-i-1917-1947/",
+      "outlet": "United Nations, UNISPAL - 'The Origins and Evolution of the Palestine Problem' (study prepared for the CEIRPP)",
+      "published_at": "unknown",
+      "kind": "other",
+      "title": "Part I (1917-1947) - Question of Palestine"
+    },
+    {
+      "url": "https://www.un.org/unispal/es/history/",
+      "outlet": "Naciones Unidas, UNISPAL (en español)",
+      "published_at": "unknown",
+      "kind": "other",
+      "title": "Historia de la Cuestión de Palestina - La cuestión de Palestina"
+    },
+    {
+      "url": "https://www.awm.gov.au/collection/E84346",
+      "outlet": "Australian War Memorial",
+      "published_at": "unknown",
+      "kind": "other",
+      "title": "Battles of Gaza | Australian War Memorial"
+    },
+    {
+      "url": "https://www.awmlondon.gov.au/battles/gaza",
+      "outlet": "AWM London (Australian Department of Veterans' Affairs)",
+      "published_at": "unknown",
+      "kind": "other",
+      "title": "Gaza: The Turkish Stronghold in Palestine"
+    },
+    {
+      "url": "https://www.cwgc.org/find-a-cemetery/cemetery/71701/gaza-war-cemetery/",
+      "outlet": "Commonwealth War Graves Commission",
+      "published_at": "unknown",
+      "kind": "other",
+      "title": "Gaza War Cemetery"
+    },
+    {
+      "url": "https://ww1.nam.ac.uk/timeline/first-battle-gaza/",
+      "outlet": "National Army Museum, London",
+      "published_at": "unknown",
+      "kind": "other",
+      "title": "First Battle of Gaza - National Army Museum, London"
+    },
+    {
+      "url": "https://nzhistory.govt.nz/war/palestine-campaign/first-battle-of-gaza",
+      "outlet": "NZHistory (NZ Ministry for Culture and Heritage)",
+      "published_at": "unknown",
+      "kind": "other",
+      "title": "First Battle of Gaza | NZ History"
+    },
+    {
+      "url": "https://api.parliament.uk/historic-hansard/lords/1922/jun/21/palestine-mandate",
+      "outlet": "UK Parliament - Hansard (HL Deb 21 June 1922 vol 50 cc994-1033)",
+      "published_at": "unknown",
+      "kind": "primary",
+      "title": "PALESTINE MANDATE. (Hansard, 21 June 1922)"
+    },
+    {
+      "url": "https://www.britannica.com/event/Balfour-Declaration",
+      "outlet": "Encyclopaedia Britannica",
+      "published_at": "unknown",
+      "kind": "other",
+      "title": "Balfour Declaration | Palestine, Rothschild, History, Significance, & Impact | Britannica"
+    },
+    {
+      "url": "https://www.britannica.com/event/Sykes-Picot-Agreement",
+      "outlet": "Encyclopaedia Britannica",
+      "published_at": "unknown",
+      "kind": "other",
+      "title": "Sykes-Picot Agreement | Map, History, & Facts | Britannica"
+    },
+    {
+      "url": "https://www.britannica.com/topic/Husayn-McMahon-correspondence",
+      "outlet": "Encyclopaedia Britannica",
+      "published_at": "unknown",
+      "kind": "other",
+      "title": "Hussein-McMahon correspondence | Palestine, History, Significance, & Map | Britannica"
+    },
+    {
+      "url": "https://www.britannica.com/place/Palestine/World-War-I-and-after",
+      "outlet": "Encyclopaedia Britannica",
+      "published_at": "unknown",
+      "kind": "other",
+      "title": "Palestine - British Mandate, Zionism, Conflict | Britannica"
+    },
+    {
+      "url": "https://www.jewishvirtuallibrary.org/text-of-the-balfour-declaration",
+      "outlet": "Jewish Virtual Library (AICE)",
+      "published_at": "unknown",
+      "kind": "primary",
+      "title": "Balfour Declaration: Text of the Declaration"
+    },
+    {
+      "url": "https://www.jewishvirtuallibrary.org/the-hussein-mcmahon-correspondence-july-1915-august-1916",
+      "outlet": "Jewish Virtual Library (AICE)",
+      "published_at": "unknown",
+      "kind": "primary",
+      "title": "Pre-State Israel: The Hussein-McMahon Correspondence"
+    },
+    {
+      "url": "https://www.jewishvirtuallibrary.org/committee-report-on-the-hussein-mcmahon-correspondence-march-1939",
+      "outlet": "Jewish Virtual Library (AICE)",
+      "published_at": "unknown",
+      "kind": "primary",
+      "title": "Pre-State Israel: Committee Report on the Hussein-McMahon Correspondence"
+    },
+    {
+      "url": "https://www.jewishvirtuallibrary.org/the-sykes-picot-agreement-1916",
+      "outlet": "Jewish Virtual Library (AICE)",
+      "published_at": "unknown",
+      "kind": "other",
+      "title": "Pre-State Israel: The Sykes-Picot Agreement"
+    },
+    {
+      "url": "https://www.jewishvirtuallibrary.org/palestine-during-world-war-i",
+      "outlet": "Jewish Virtual Library (AICE)",
+      "published_at": "unknown",
+      "kind": "other",
+      "title": "Pre-State Israel: Palestine During World War I"
+    },
+    {
+      "url": "https://www.jewishvirtuallibrary.org/arab-riots-of-the-1920-s",
+      "outlet": "Jewish Virtual Library (AICE) (article by Jacqueline Shields)",
+      "published_at": "unknown",
+      "kind": "other",
+      "title": "Arab Riots of the 1920’s"
+    },
+    {
+      "url": "https://www.jewishvirtuallibrary.org/the-palestine-arab-congress",
+      "outlet": "Jewish Virtual Library (AICE)",
+      "published_at": "unknown",
+      "kind": "other",
+      "title": "The Palestine Arab Congress"
+    },
+    {
+      "url": "https://www.gov.il/en/departments/general/declaration-of-establishment-state-of-israel",
+      "outlet": "Israel Ministry of Foreign Affairs (gov.il)",
+      "published_at": "unknown",
+      "kind": "primary",
+      "title": "The Declaration of the Establishment of the State of Israel"
+    },
+    {
+      "url": "https://www.palquest.org/en/highlight/157/balfour-declaration-2-november-1917",
+      "outlet": "Interactive Encyclopedia of the Palestine Question (palquest), Institute for Palestine Studies",
+      "published_at": "unknown",
+      "kind": "other",
+      "title": "Balfour Declaration, 2 November 1917"
+    },
+    {
+      "url": "https://www.palquest.org/en/highlight/31103/ii-british-occupation-and-early-mandate",
+      "outlet": "Interactive Encyclopedia of the Palestine Question (palquest), Institute for Palestine Studies",
+      "published_at": "unknown",
+      "kind": "other",
+      "title": "II. British Occupation and Early Mandate"
+    },
+    {
+      "url": "https://www.palquest.org/en/highlight/33483/palestinian-national-movement-and-jewish-question-i",
+      "outlet": "Interactive Encyclopedia of the Palestine Question (palquest), Institute for Palestine Studies",
+      "published_at": "unknown",
+      "kind": "other",
+      "title": "The Palestinian National Movement and the Jewish Question (I)"
+    },
+    {
+      "url": "https://www.palquest.org/en/historictext/30186/london-round-table-conference-mcmahon-husain-correspondence",
+      "outlet": "Interactive Encyclopedia of the Palestine Question (palquest), Institute for Palestine Studies",
+      "published_at": "unknown",
+      "kind": "primary",
+      "title": "London Round Table Conference on McMahon-Husain Correspondence"
+    },
+    {
+      "url": "https://avalon.law.yale.edu/20th_century/plocov.asp",
+      "outlet": "Avalon Project, Yale Law School",
+      "published_at": "unknown",
+      "kind": "primary",
+      "title": "The Palestinian National Charter"
+    },
+    {
+      "url": "https://www.un.org/unispal/wp-content/uploads/2017/10/Lecture-by-Prof.-Rashid-Khalidi-100-years-since-Balfour-Decl-UN-2Nov2017.pdf",
+      "outlet": "ONU (UNISPAL): conferencia de Rashid Khalidi",
+      "published_at": "unknown",
+      "kind": "other",
+      "title": "The Balfour Declaration from the Perspective of the Palestinian People (United Nations, 2 November 2017)"
+    }
+  ],
+  "variant": {
+    "experiment_id": null,
+    "arm_id": "series-gaza",
+    "params": {}
+  }
+}
