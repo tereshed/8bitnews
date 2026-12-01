@@ -33,11 +33,29 @@
       "minLength": 1,
       "description": "Only when the experiment variant pins a template; otherwise omitted and Video takes the template from hub template_pick (docs/architecture.md, Templates)"
     },
+    "series": {
+      "type": "object",
+      "required": [
+        "id",
+        "episode"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "episode": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "description": "Only in an episode of a history series and its Shorts (series/<id>/rules.md): the series id and the episode number from series/<id>/episodes.yaml. Without it the script keeps the news limits: 180 s and 14 scenes"
+    },
     "duration_s": {
       "type": "integer",
       "minimum": 15,
-      "maximum": 180,
-      "description": "Planned length; the channel range is in channel.yaml"
+      "maximum": 600,
+      "description": "Planned length; the channel range in channel.yaml decides (news: 45-65 s). Above 180 s only with `series`"
     },
     "word_count": {
       "type": "integer",
@@ -86,7 +104,7 @@
     "scenes": {
       "type": "array",
       "minItems": 4,
-      "maxItems": 14,
+      "maxItems": 48,
       "items": {
         "$ref": "#/$defs/scene"
       },
@@ -467,6 +485,26 @@
         }
       },
       "description": "Serious mode: no music, or a somber or neutral track at energy 1-2"
+    },
+    {
+      "if": {
+        "not": {
+          "required": [
+            "series"
+          ]
+        }
+      },
+      "then": {
+        "properties": {
+          "duration_s": {
+            "maximum": 180
+          },
+          "scenes": {
+            "maxItems": 14
+          }
+        }
+      },
+      "description": "A script without `series` (every news video and Short) keeps 180 s and 14 scenes; 600 s and 48 scenes are for a history-series episode"
     }
   ]
 }

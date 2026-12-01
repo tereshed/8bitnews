@@ -1,0 +1,63 @@
+# Профиль эпизода серии «Gaza, historia de un conflicto» для studio (series/gaza/rules.md).
+# Это не новый канал: эпизоды выходят на том же YouTube-канале 8BitNewsES, поэтому id тот же, а ассеты канала
+# (логотип, шрифт, палитра, ведущие с голосами) studio берёт из studio/channels/8bitnews-es/ по id, без копий.
+# Файл лежит вне channels/: каталог channels/ читают hub (internal/profilesync) и newsroom/automation.py, и второй
+# профиль с тем же id сломал бы им синхронизацию и расписания. Studio читает этот файл только по явному аргументу:
+#
+#   studio build --channels-dir series/gaza/channels --channel 8bitnews-es --anchor <рассказчик серии> ...
+#
+# Формат и шаблон 16:9 (nes-desk-wide) делает отдельный PR в studio. Схема файла — channels/channel.schema.json
+# (проверяет newsroom/tests/test_series_gaza.py).
+
+id: 8bitnews-es
+name: "8BitNewsES — Gaza, historia de un conflicto"
+country: ES
+language: es-ES
+timezone: Europe/Madrid
+
+platforms:
+  youtube:   { enabled: true, account: "@8BitNewsES" }
+  tiktok:    { enabled: false, account: tbd }
+  instagram: { enabled: false, account: tbd }
+
+schedule:
+  # Без расписания и слотов: эпизоды не запускает cron и не ставит в слоты hub. На пилоте их загружают вручную
+  # (series/gaza/upload-checklist.md); 2 эпизода в неделю.
+  runs: []
+  publish_slots: []
+
+moderation:
+  # Каждый эпизод и каждый Short серии — только после ✅ владельца (решение владельца 01.12.2026).
+  approval_required: true
+
+editorial:
+  tone: calm, neutral, factual history; serious mode in every episode (series/gaza/rules.md)
+  topics_include:
+    - "Gaza, historia de un conflicto: only the episode briefs in series/gaza/episodes.yaml"
+  topics_exclude:
+    # Правило канала об обвинениях действует в историческом режиме (countries/es/policy.md, «Исторические серии»).
+    - "Named people who were neither convicted by a court nor claimed responsibility themselves, as perpetrators of an act"
+    - "Cases, warrants and statements of the International Criminal Court"
+
+format:
+  description: ../../rules.md
+  aspect: "16:9"
+  # Эпизод 6–8 мин (решение владельца 01.12.2026); 300–600 с — пределы, которые проверяет studio
+  # (длина озвучки и готового ролика). В сценарии duration_s — 370–480: на 360 с бюджет (738 слов) ниже минимума.
+  duration_s: { min: 300, max: 600 }
+  # Весь эпизод — серьёзный темп ES: 2,05 слова в секунду (format.words.serious_rate канала). 8 минут — это 984
+  # слова, 7 минут — 861. Минимум — по быстрому концу серьёзного голоса (около 2,5 слова в секунду): 750 слов
+  # читаются около 300 с. Обычный темп (rate, min) равен серьёзному: эпизодов в обычном режиме нет.
+  words: { rate: 2.05, min: 750, seconds_per_word: 0.45, serious_rate: 2.05, serious_min: 750, serious_seconds_per_word: 0.45 }
+  templates: [nes-desk-wide]
+  default_template: nes-desk-wide
+  # Один голос-рассказчик на всю серию, без ротации ведущих: studio build --anchor <id> (rules.md, «Для слушателя»).
+  voice: { provider: kokoro }
+  subtitles: burned_in
+
+sources: countries/es/sources.yaml
+policy: countries/es/policy.md
+
+experiments:
+  # Проба music_off новостного канала на эпизоды не распространяется.
+  enabled: false
