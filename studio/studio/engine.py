@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import itertools
 import re
+from collections.abc import Sequence
 from functools import lru_cache
 from pathlib import Path
 
@@ -541,6 +542,7 @@ def _render_core(
     font,
     scene_timing: SceneTiming,
     burn_subtitles: bool = True,
+    desk_caption: Sequence[str] | None = None,
 ) -> Image.Image:
     """Renders one scene's content, plates and subtitles (unless
     `burn_subtitles` is off) -- everything `render_frame` needs both for the
@@ -548,6 +550,8 @@ def _render_core(
     transition blends from."""
     scene = _scene_data(script, scene_timing.scene_id)
     frame = _render_scene_pixels(script, scene, scene_timing, template, assets, t_abs, assets_dir, palette, font)
+    if desk_caption and scene["shot"] == "anchor":
+        _draw_desk_caption(frame, template, assets, desk_caption)
 
     plates = active_plates(script, scene_timing, template, t_abs)
     _draw_content_plates(frame, scene, plates, template, font)
@@ -584,6 +588,41 @@ def subtitle_box(template: TemplatePackage, assets: ChannelAssets, text: str) ->
     for i, line in enumerate(lines):
         origins.append((line, (box["x"] + (w - text_size(line, font)[0]) // 2, box["y"] + pad_y + i * step)))
     return box, origins, scale
+
+
+def desk_caption_lines(template: TemplatePackage, lines: Sequence[str]) -> list[str]:
+    """The desk caption's `lines` (labels.json: the series' title and the
+    episode, `AiLabels.series_caption`) word-wrapped to `studio.desk_caption.rect`
+    at its `font_scale`."""
+    cfg = template.data["studio"]["desk_caption"]
+    chars = max(1, cfg["rect"]["w"] // (FONT_PX * cfg.get("font_scale", 1)))
+    return [wrapped for line in lines for wrapped in wrap_words(line.split(), chars)]
+
+
+def desk_caption_capacity(template: TemplatePackage) -> int:
+    """How many lines `studio.desk_caption.rect` holds: glyphs FONT_PX *
+    font_scale tall, 2 * font_scale apart."""
+    cfg = template.data["studio"]["desk_caption"]
+    scale = cfg.get("font_scale", 1)
+    return max(0, (cfg["rect"]["h"] + 2 * scale) // ((FONT_PX + 2) * scale))
+
+
+def _draw_desk_caption(frame: Image.Image, template: TemplatePackage, assets: ChannelAssets, lines: Sequence[str]) -> None:
+    """The desk caption, centered in its rect line by line, in `color` with an
+    `outline_color` 1-px outline, straight on the desk: on an anchor shot of a
+    video without burned-in subtitles it fills their place."""
+    cfg = template.data["studio"]["desk_caption"]
+    scale = cfg.get("font_scale", 1)
+    font = assets.font(FONT_PX * scale)
+    rect = cfg["rect"]
+    wrapped = desk_caption_lines(template, lines)[:desk_caption_capacity(template)]
+    px, gap = FONT_PX * scale, 2 * scale
+    y = rect["y"] + (rect["h"] - (len(wrapped) * px + (len(wrapped) - 1) * gap)) // 2
+    outline = hex_to_rgb(cfg["outline_color"]) if cfg.get("outline_color") else None
+    for line in wrapped:
+        x = rect["x"] + (rect["w"] - text_size(line, font)[0]) // 2
+        draw_text(frame, (x, y), line, font, hex_to_rgb(cfg["color"]), outline=outline)
+        y += px + gap
 
 
 def _draw_subtitle(frame: Image.Image, template: TemplatePackage, assets: ChannelAssets, text: str) -> None:
@@ -647,23 +686,30 @@ def render_frame(
     t_abs: float,
     assets_dir: Path | None = None,
     burn_subtitles: bool = True,
+    serious_look: bool = True,
+    desk_caption: Sequence[str] | None = None,
 ) -> Image.Image:
     """`burn_subtitles`: draw the timeline's cues (the channel's `format.subtitles`
-    burned_in), or leave them to subtitles.srt alone (srt_only: `frame.burns_subtitles`)."""
+    burned_in), or leave them to subtitles.srt alone (srt_only: `frame.burns_subtitles`).
+    `serious_look`: in serious mode, mute the studio and the scene pictures (the
+    channel's `format.serious_look`, `frame.serious_look`), or keep their colors.
+    `desk_caption`: lines on the desk of every anchor shot (`desk_caption_lines`;
+    `build` gives them only when no subtitle is burned in there)."""
     scene_timing = timeline.scene_at(t_abs)
     if scene_timing is None:
         return Image.new("RGB", template.frame.size, (0, 0, 0))
 
-    serious = bool(script.get("serious_mode"))
+    muted = bool(script.get("serious_mode")) and serious_look
     # The template's own (muted, in serious mode) palette subset is what
     # its backgrounds are snapped to, scene pictures to `palette.scene`; the
     # anchor sprite is composited afterwards and is never touched by this
     # (see _render_anchor_shot).
-    palette = frame_palette(template, serious, assets.channel_id)
+    palette = frame_palette(template, muted, assets.channel_id)
     font = assets.font(FONT_PX * template.text_scale)  # the plates, the AI line, the sources address
 
     scene_index = timeline.scenes.index(scene_timing)
-    frame = _render_core(script, template, assets, t_abs, assets_dir, palette, font, scene_timing, burn_subtitles)
+    frame = _render_core(script, template, assets, t_abs, assets_dir, palette, font, scene_timing, burn_subtitles,
+                         desk_caption)
     plates = active_plates(script, scene_timing, template, t_abs)
 
     transition = _select_transition(template, scene_index) if scene_index > 0 else None
@@ -673,7 +719,7 @@ def render_frame(
         prev_timing = timeline.scenes[scene_index - 1]
         prev_t = max(prev_timing.start_s, prev_timing.end_s - 1.0 / (2 * FPS))
         prev_frame = _render_core(script, template, assets, prev_t, assets_dir, palette, font, prev_timing,
-                                  burn_subtitles)
+                                  burn_subtitles, desk_caption)
         frame = _apply_transition(transition["type"], prev_frame, frame, elapsed / duration)
         # mid-transition both scenes are in frame: either one's real person counts
         plates |= active_plates(script, prev_timing, template, prev_t) & {"ai_illustration"}

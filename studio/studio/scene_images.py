@@ -342,13 +342,16 @@ def generate_scene_images(
     check_model: str = DEFAULT_CHECK_MODEL,
     earlier: EarlierPictures | None = None,
     redraw: Collection[str] = (),
+    serious_look: bool = True,
 ) -> tuple[Path, ImagesReport]:
     """Writes <out>/images/<scene>.png for every scene shot (and cover.png for
     a custom cover) -- the directory `build` then reads scene art from -- plus
     every attempt under images/attempts/. Returns that directory and the
     report for package.json. `earlier`: a package whose accepted pictures
     stand in where nothing that feeds them changed; `redraw` (`--redraw`):
-    picture names, in this script or the earlier package, never taken from it."""
+    picture names, in this script or the earlier package, never taken from it.
+    `serious_look`: the channel's `format.serious_look` (False: a serious
+    script's pictures are asked for as in normal mode)."""
     style = load_style(channel_id, template.frame)
     images_dir = Path(out_dir) / "images"
     if images_dir.exists():
@@ -357,7 +360,9 @@ def generate_scene_images(
     report = ImagesReport(model, check_model)
     jobs = picture_jobs(script)
     logo = load_channel_logo(channel_id)
-    serious = bool(script.get("serious_mode"))
+    # In serious mode the channel's serious picture style, unless its format.serious_look is false (the series:
+    # every epoch has its own colors, in the scenes' visuals).
+    serious = bool(script.get("serious_mode")) and serious_look
     # Every scene is cleaned of everyone in the script: `real_people` lists
     # who a scene shows, and a scene can still mention someone else.
     everyone = sorted({p for s in script["scenes"] for p in s.get("real_people", [])})

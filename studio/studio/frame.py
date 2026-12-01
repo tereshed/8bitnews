@@ -98,3 +98,17 @@ def burns_subtitles(channel_profile: dict) -> bool:
     if mode not in SUBTITLE_MODES:
         raise BuildError(f"format.subtitles {mode!r}: the studio knows {' and '.join(SUBTITLE_MODES)}")
     return mode == BURNED_IN
+
+
+def serious_look(channel_profile: dict) -> bool:
+    """The channel's `format.serious_look`: whether serious mode also changes how
+    the video looks -- the channel's serious picture style in the prompt
+    (images.json `serious`), the scene pictures snapped to the template's muted
+    colors, the studio in them. True (the news channels; also a profile without
+    the field) as always. False (the series, owner 01.12.2026: every epoch has
+    its own colors) keeps the colors; serious mode still sets the voice's pace
+    and leaves out music and transition sounds."""
+    value = channel_profile.get("format", {}).get("serious_look", True)
+    if not isinstance(value, bool):
+        raise BuildError(f"format.serious_look {value!r}: true or false")
+    return value

@@ -49,6 +49,8 @@ from .engine import (
     _next_scene_shot,
     active_plates,
     ai_label_box,
+    desk_caption_capacity,
+    desk_caption_lines,
     draw_ai_label,
     plate_lines,
     plate_max_lines,
@@ -60,7 +62,7 @@ from .engine import (
 from .cover_title import COVER_LAYOUTS, cover_font_px, cover_title_layout, fit_cover_title
 from .errors import BuildError
 from .experiments import music_arm, music_left_out
-from .frame import burns_subtitles, channel_frame
+from .frame import burns_subtitles, channel_frame, serious_look
 from .music import choose_music
 from .palette import hex_to_rgb
 from .paths import TEMPLATES_DIR
@@ -172,6 +174,24 @@ def check_plate_text(script: dict, template: TemplatePackage) -> None:
         raise BuildError("scene text does not fit its plate:\n" + "\n".join(f"  - {p}" for p in problems))
 
 
+def check_desk_caption(script: dict, template: TemplatePackage, assets: ChannelAssets,
+                       burn_subtitles: bool) -> list[str] | None:
+    """The desk caption's lines, or None: an episode of a series (script
+    `series`) whose subtitles are not burned in gets its series' title and its
+    episode on the desk of every anchor shot, where a template with
+    `studio.desk_caption` would draw subtitles (labels.json `series`,
+    `episode`). BuildError, before TTS, when labels.json has no caption for
+    the series or it needs more lines than the rect holds."""
+    if burn_subtitles or not script.get("series") or "desk_caption" not in template.data["studio"]:
+        return None
+    lines = assets.labels.series_caption(script["series"])
+    wrapped, room = desk_caption_lines(template, lines), desk_caption_capacity(template)
+    if len(wrapped) > room:
+        raise BuildError(f"the desk caption {wrapped} needs {len(wrapped)} lines, studio.desk_caption of template "
+                         f"{template.id!r} holds {room}: shorten labels.json `series`/`episode`")
+    return lines
+
+
 def cover_plate_layout(text: str, template: TemplatePackage, assets: ChannelAssets,
                        layout: str) -> tuple[dict, list[tuple[str, tuple[int, int]]], ImageFont.FreeTypeFont]:
     """(plate box, title lines with their origins, font) of `cover.text`: wrapped
@@ -259,13 +279,13 @@ def check_cover(script: dict, assets: ChannelAssets, assets_dir: Path | None, im
 
 
 def _cover_picture(script: dict, template: TemplatePackage, assets: ChannelAssets,
-                   assets_dir: Path | None) -> tuple[Image.Image, str]:
+                   assets_dir: Path | None, look: bool = True) -> tuple[Image.Image, str]:
     """The picture across the whole cover and whose it is (`_cover_picture_id`),
     fitted to the template's frame (270x480, 480x270) and snapped like a scene
     picture (`scene_palette`); an anchor scene's screen picture of another
     shape is center-cropped. Without `assets_dir` (sample builds, tests), the
-    template's cover background."""
-    serious = bool(script.get("serious_mode"))
+    template's cover background. `look`: the channel's `format.serious_look`."""
+    serious = bool(script.get("serious_mode")) and look
     frame_w, frame_h = template.frame.size
     if assets_dir is None:
         _cover_picture_id(script, lambda name: True)  # an unknown cover.frame still fails
@@ -287,6 +307,7 @@ def _render_cover(
     assets_dir: Path | None,
     out_path: Path,
     layout: str,
+    look: bool = True,
 ) -> dict:
     """`cover.png` (format.md 'Обложка', owner 07.11.2026): the story picture
     (`_cover_picture`) across the whole frame -- no anchor, no studio -- with the
@@ -296,7 +317,7 @@ def _render_cover(
     9:16; 1920x1080 for 16:9, a 16:9 YouTube thumbnail of at least 640 px
     across), not re-quantized: the title keeps the subtitle colors. Returns
     package.json's `cover` record."""
-    picture, source = _cover_picture(script, template, assets, assets_dir)
+    picture, source = _cover_picture(script, template, assets, assets_dir, look)
     frame = Image.new("RGBA", template.frame.size, (0, 0, 0, 255))
     frame.alpha_composite(picture)
     _draw_cover_title(frame, script["cover"]["text"], template, assets, layout)
@@ -537,7 +558,8 @@ def build_package(
     channel_profile = repo.load_channel_profile(channel_id, channels_dir=channels_dir)
     video_frame = channel_frame(channel_profile)  # format.aspect: 9:16 or 16:9, anything else stops here
     burn_subtitles = burns_subtitles(channel_profile)  # format.subtitles: burned_in or srt_only, likewise
-    serious = bool(script.get("serious_mode"))
+    serious = bool(script.get("serious_mode"))  # the voice's pace, no music, no transition sounds
+    look = serious_look(channel_profile)  # format.serious_look: whether serious mode also mutes the colors
 
     template_dir = _resolve_template_dir(template_dir_arg, script, channel_profile)
     template = load_template(template_dir)
@@ -559,6 +581,7 @@ def build_package(
     # Fail before TTS and rendering, not after them, if plate text, the cover
     # title or the music can't work out.
     check_plate_text(script, template)
+    desk_caption = check_desk_caption(script, template, assets, burn_subtitles)
     cover_cfg = template.data["cover"]["layout"]
     fit_cover_title(script["cover"]["text"], cover_cfg["text_rect"], assets.font(cover_font_px(cover_cfg)))
     if cover_layout not in COVER_LAYOUTS:
@@ -658,7 +681,7 @@ def build_package(
             reuse_from, reuse_package_id or str(reuse_from))
         assets_dir, images_report = generate_scene_images(
             script, template, channel_id, out_dir, image_client,
-            model=cfg["model"], check_model=cfg["check_model"], earlier=earlier, redraw=redraw_names,
+            model=cfg["model"], check_model=cfg["check_model"], earlier=earlier, redraw=redraw_names, serious_look=look,
         )
         if unreadable:
             images_report.notes.append(f"the earlier package's pictures can't be reused ({unreadable}): every picture "
@@ -679,7 +702,8 @@ def build_package(
     keyframe_records = []
     for i in range(n_frames):
         t = i / FPS
-        frame = render_frame(script, timeline, template, assets, t, assets_dir, burn_subtitles)
+        frame = render_frame(script, timeline, template, assets, t, assets_dir, burn_subtitles, serious_look=look,
+                             desk_caption=desk_caption)
         frame.save(frames_dir / f"frame_{i:06d}.png")
         for scene_id, kind in keyframe_targets.get(i, []):
             kf_path = keyframes_dir / f"{scene_id}_{kind}.png"
@@ -717,7 +741,7 @@ def build_package(
     write_srt(all_cues, srt_path)
 
     cover_path = out_dir / "cover.png"
-    cover = _render_cover(script, template, assets, assets_dir, cover_path, cover_layout)
+    cover = _render_cover(script, template, assets, assets_dir, cover_path, cover_layout, look)
 
     timeline_path = out_dir / "timeline.json"
     timeline_dict = timeline_to_dict(timeline)
@@ -770,6 +794,9 @@ def build_package(
                            "goes to YouTube as the caption file")
     if serious and template_has_sounds(template):
         extra_notes.append("serious mode: the template's transition sounds were left out (format.md)")
+    if serious and not look:
+        extra_notes.append("serious mode keeps the colors (the channel's format.serious_look is false): the pictures "
+                           "were asked for and snapped, and the studio drawn, as in normal mode")
 
     if images_report is not None:
         extra_notes.extend(images_report.notes)

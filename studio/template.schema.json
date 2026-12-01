@@ -98,6 +98,17 @@
               "description": "Whether the last anchor shot's screen shows the channel's sources address (labels.json sources_url) under the logo; false: the logo alone (an episode built outside hub lists its sources in its description, not on the channel's sources page)."
             }
           }
+        },
+        "desk_caption": {
+          "type": "object",
+          "description": "Where an episode of a series (script `series`) whose channel burns no subtitles in (format.subtitles srt_only) gets the series' title and the episode (labels.json `series`, `episode`) on the desk of every anchor shot: in their place, so the desk isn't an empty band. Each line is centered in the rect, the block too.",
+          "required": ["rect", "color"],
+          "properties": {
+            "rect": { "$ref": "#/$defs/rect" },
+            "color": { "$ref": "#/$defs/hex_color" },
+            "outline_color": { "$ref": "#/$defs/hex_color", "description": "A 1-px outline around the glyphs; none when absent." },
+            "font_scale": { "type": "integer", "minimum": 1, "maximum": 4, "default": 1 }
+          }
         }
       }
     },

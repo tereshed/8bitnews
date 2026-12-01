@@ -1,6 +1,6 @@
 # Test fixture: the series episode's channel profile as newsroom passes it to
 # `studio build --channels-dir` (series/gaza/channels: format.aspect 16:9, the
-# nes-desk-wide template, subtitles srt_only), with the real channel's id (so
+# nes-desk-wide template, subtitles srt_only, serious_look false), with the real channel's id (so
 # the studio assets under studio/channels/8bitnews-es/ are found), a duration
 # range matching the short fixture script instead of the episode's 300-600 s,
 # and the "stub" voice.
@@ -36,6 +36,7 @@ format:
   default_template: nes-desk-wide
   voice: { provider: stub }
   subtitles: srt_only  # as the series: no subtitles in the frame, subtitles.srt only
+  serious_look: false  # as the series: serious mode keeps the colors
 
 sources: countries/es/sources.yaml
 policy: countries/es/policy.md
