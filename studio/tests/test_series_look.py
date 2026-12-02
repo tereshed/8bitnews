@@ -6,9 +6,11 @@ the pilot build of episode 1):
   mass-produced content. The voice's serious pace and the missing music and
   transition sounds stay. Without the field (both news channels) serious mode
   looks as it always did (tests/test_vertical_unchanged.py holds that).
-- the desk caption -- with `subtitles: srt_only` an anchor shot's desk shows
-  the series' title and the episode (labels.json `series`, `episode`; script
-  `series`) where the subtitles would be, not an empty band."""
+- the anchor shot's plates on the desk (owner, 02.12.2026, after watching
+  episode 1: the big series caption on the desk was too much text, the plates
+  covered the screen): with `studio.anchor_plates` the title and the source go
+  on the desk under the anchor and the screen, centered, and nothing else is
+  written there."""
 import io
 import json
 import shutil
@@ -19,10 +21,10 @@ import pytest
 import yaml
 from PIL import Image
 
-from studio.build import build_package, check_desk_caption
-from studio.channel_assets import AiLabels, load_channel_assets
-from studio.engine import desk_caption_lines, render_frame, scene_palette
-from studio.errors import BuildError, TemplateValidationError
+from studio.build import build_package, check_plate_text
+from studio.channel_assets import load_channel_assets
+from studio.engine import content_plate_boxes, render_frame, scene_palette
+from studio.errors import BuildError
 from studio.frame import SCALE, VERTICAL, WIDE, serious_look
 from studio.openrouter import ImageReply, JsonReply
 from studio.paths import TEMPLATES_DIR
@@ -30,7 +32,6 @@ from studio.quantize import quantize
 from studio.scene_images import FINDINGS, generate_scene_images, load_style
 from studio.template_pkg import load_template
 from studio.timeline import uniform_timeline
-from studio.validate import validate_template
 
 FIXTURES_DIR = Path(__file__).resolve().parent / "fixtures"
 SHORT = FIXTURES_DIR / "scripts" / "short.json"
@@ -165,54 +166,35 @@ def test_without_the_serious_look_the_pictures_keep_their_colors(serious_builds)
     assert (covers["kept"][:300] == own[:300]).all()  # above the title plate and the AI line
 
 
-# --- the desk caption -----------------------------------------------------------------
+# --- the anchor shot's plates on the desk ---------------------------------------------
 
 
-def test_the_desk_caption_is_the_series_title_and_the_episode_from_the_labels():
+def test_an_anchor_shot_whose_plates_do_not_fit_the_desk_stops_the_build_before_tts():
     wide = load_template(TEMPLATES_DIR / "nes-desk-wide")
-    labels = load_channel_assets("8bitnews-es").labels
-    assert labels.series_caption({"id": "gaza", "episode": 3}) == ["Gaza, historia", "de un conflicto", "Episodio 3"]
-    assert desk_caption_lines(wide, labels.series_caption(SERIES)) == ["Gaza, historia", "de un conflicto", "Episodio 1"]
-    with pytest.raises(BuildError, match="labels.json has no desk caption for series 'other'"):
-        labels.series_caption({"id": "other", "episode": 1})
-
-
-def test_a_desk_caption_only_where_no_subtitle_is_burned_in_and_only_for_a_series():
-    wide, desk = load_template(TEMPLATES_DIR / "nes-desk-wide"), load_template(TEMPLATES_DIR / "nes-desk")
-    assets = load_channel_assets("8bitnews-es")
     script = json.loads(SHORT.read_text())
-    assert check_desk_caption(dict(script, series=SERIES), wide, assets, burn_subtitles=False) == [
-        "Gaza, historia", "de un conflicto", "Episodio 1"]
-    assert check_desk_caption(dict(script, series=SERIES), wide, assets, burn_subtitles=True) is None
-    assert check_desk_caption(script, wide, assets, burn_subtitles=False) is None  # not an episode of a series
-    assert check_desk_caption(dict(script, series=SERIES), desk, assets, burn_subtitles=False) is None  # no room
+    anchor = next(s for s in script["scenes"] if s["shot"] == "anchor")
+    one_line_each = dict(anchor, on_screen_text="1897 · Basilea", source_plate="Fuente: JVL")
+    check_plate_text(dict(script, scenes=[one_line_each]), wide)  # 2 lines in all: they fit
+    two_and_one = dict(one_line_each, on_screen_text="Hogar judío por derecho público")
+    with pytest.raises(BuildError, match=f"anchor scene {anchor['id']}: on_screen_text and source_plate stacked are "
+                                         "72 px high, studio.anchor_plates of template 'nes-desk-wide' holds 52"):
+        check_plate_text(dict(script, scenes=[two_and_one]), wide)
+    # the same text on a scene shot has the whole top of the frame
+    check_plate_text(dict(script, scenes=[dict(two_and_one, shot="scene")]), wide)
 
 
-def test_a_desk_caption_that_does_not_fit_stops_the_build_before_tts():
-    from dataclasses import replace
-
+def test_a_late_title_does_not_move_the_source_plate_on_the_desk():
+    """The title appears 0.15 s into a scene (`title-appear`); on the desk the
+    source above it is already where it stays."""
     wide = load_template(TEMPLATES_DIR / "nes-desk-wide")
-    assets = load_channel_assets("8bitnews-es")
-    long = replace(assets, labels=replace(assets.labels, series=(("gaza", ("Gaza,", "historia", "de un conflicto")),)))
-    with pytest.raises(BuildError, match="the desk caption .* needs 4 lines, studio.desk_caption of template "
-                                         "'nes-desk-wide' holds 3"):
-        check_desk_caption(dict(json.loads(SHORT.read_text()), series=SERIES), wide, long, burn_subtitles=False)
-
-
-@pytest.mark.parametrize("edit, problem", [
-    (lambda c: c["rect"].update(y=120), "studio.desk_caption.rect .* covers anchor m1"),
-    (lambda c: c["rect"].update(y=150), "studio.desk_caption.rect .* overlaps the AI line"),
-    (lambda c: c.update(color="#123456"), "studio.desk_caption.color: #123456 is not in the NES palette"),
-    (lambda c: c["rect"].update(h=20), "too low for one line at font_scale 3"),
-])
-def test_the_validator_holds_the_desk_caption_to_the_frame(tmp_path, edit, problem):
-    d = tmp_path / "nes-desk-wide"
-    shutil.copytree(TEMPLATES_DIR / "nes-desk-wide", d)
-    data = json.loads((d / "template.json").read_text())
-    edit(data["studio"]["desk_caption"])
-    (d / "template.json").write_text(json.dumps(data))
-    with pytest.raises(TemplateValidationError, match=problem):
-        validate_template(d, "8bitnews-es")
+    font = load_channel_assets("8bitnews-es").font(8 * wide.text_scale)
+    scene = {"shot": "anchor", "on_screen_text": "1897 · Basilea", "source_plate": "Fuente: JVL"}
+    alone = content_plate_boxes(scene, {"source_plate"}, wide, font)["source_plate"][0]
+    both = content_plate_boxes(scene, {"source_plate", "scene_title"}, wide, font)
+    assert alone == both["source_plate"][0]
+    desk = wide.data["studio"]["anchor_plates"]["rect"]
+    assert both["source_plate"][0]["y"] == desk["y"] and both["scene_title"][0]["y"] + both["scene_title"][0]["h"] == \
+        desk["y"] + desk["h"]  # 1 + 1 lines fill the desk's 52 px exactly
 
 
 @pytest.fixture(scope="module")
@@ -231,30 +213,42 @@ def episode_build(tmp_path_factory):
     return {"dir": tmp / "out", "package": json.loads(path.read_text()), "script": script, "assets": assets}
 
 
-def test_every_anchor_shot_of_an_episode_shows_the_caption_on_the_desk_and_no_scene_shot_does(episode_build):
+def test_an_anchor_shot_has_its_plates_on_the_desk_and_nothing_over_the_screen(episode_build):
+    """What ships: on an anchor shot nothing is drawn over the screen's picture
+    and the plates are on the desk; on a scene shot they are centered across
+    the top of the frame."""
     from studio.timeline import load_timeline
 
     out, package, script = episode_build["dir"], episode_build["package"], episode_build["script"]
     assert package["validate"]["passed"], [c for c in package["validate"]["checks"] if not c["ok"]]
     wide = load_template(TEMPLATES_DIR / "nes-desk-wide")
     assets = load_channel_assets("8bitnews-es", "m1")
+    font = assets.font(8 * wide.text_scale)
     timeline = load_timeline(out / "timeline.json")
-    caption = assets.labels.series_caption(SERIES)
-    rect = wide.data["studio"]["desk_caption"]["rect"]
-    shots = {s["id"]: s["shot"] for s in script["scenes"]}
+    desk = wide.data["studio"]["anchor_plates"]["rect"]
+    screen = wide.data["studio"]["screen"]
+    scenes = {s["id"]: s for s in script["scenes"]}
+    anchors_seen = 0
     for kf in json.loads((out / "timeline.json").read_text())["keyframes"]:
+        if kf["kind"] != "mid":
+            continue
+        scene = scenes[kf["scene_id"]]
         shipped = np.asarray(Image.open(out / kf["path"]).convert("RGB"))[::SCALE, ::SCALE]
-        args = (script, timeline, wide, assets, kf["t_s"], episode_build["assets"], False)
-        with_caption = np.asarray(render_frame(*args, serious_look=False, desk_caption=caption))
-        bare = np.asarray(render_frame(*args, serious_look=False))
-        assert (shipped == with_caption).all(), kf["path"]
-        band = shipped[rect["y"]:rect["y"] + rect["h"], rect["x"]:rect["x"] + rect["w"]]
-        if shots[kf["scene_id"]] == "anchor":
-            assert not (with_caption == bare).all(), kf["path"]
-            # the desk in the studio's own colors, not a black band, and the caption in white on it
-            assert (band == (0, 0, 0)).all(axis=2).mean() < 0.2 and (band == (252, 252, 252)).all(axis=2).any()
-        else:
-            assert (with_caption == bare).all(), kf["path"]
+        boxes = content_plate_boxes(scene, {"scene_title", "source_plate"} & {
+            n for n, f in (("scene_title", "on_screen_text"), ("source_plate", "source_plate")) if scene.get(f)}, wide, font)
+        if scene["shot"] == "anchor":
+            anchors_seen += 1
+            picture = np.asarray(render_frame(dict(script, scenes=[dict(s, on_screen_text="", source_plate="")
+                                                                   for s in script["scenes"]]),
+                                              timeline, wide, assets, kf["t_s"], episode_build["assets"], False,
+                                              serious_look=False))
+            sy, sx = slice(screen["y"], screen["y"] + screen["h"]), slice(screen["x"], screen["x"] + screen["w"])
+            assert (shipped[sy, sx] == picture[sy, sx]).all(), kf["path"]  # no plate over the screen
+            for box, _lines in boxes.values():
+                assert box["y"] >= desk["y"] and box["y"] + box["h"] <= desk["y"] + desk["h"], kf["path"]
+        for box, _lines in boxes.values():
+            assert abs(2 * box["x"] + box["w"] - WIDE.logical_w) <= 1, kf["path"]
+    assert anchors_seen >= 2
 
 
 def test_the_series_profile_keeps_the_colors_and_passes_the_channel_schema():
@@ -270,10 +264,3 @@ def test_the_series_profile_keeps_the_colors_and_passes_the_channel_schema():
     assert channel_frame(profile) is WIDE and not burns_subtitles(profile)
     news = repo.load_channel_profile("8bitnews-es")
     assert "serious_look" not in news["format"] and serious_look(news)
-
-
-def test_labels_without_series_stay_as_they_were():
-    labels = AiLabels(voice="AI voice", illustration="AI illustration", text="AI text")
-    assert labels.series == () and labels.episode is None
-    with pytest.raises(BuildError, match="no desk caption for series 'gaza'"):
-        labels.series_caption(SERIES)

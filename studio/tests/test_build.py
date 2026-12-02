@@ -359,10 +359,10 @@ def _picture_area(text, template, assets, layout):
     import numpy as np
 
     from studio.build import cover_plate_layout
-    from studio.engine import ai_label_box
+    from studio.engine import ai_label_box, ai_label_font
 
     plate = cover_plate_layout(text, template, assets, layout)[0]
-    strip = ai_label_box(template, assets.labels.cover, assets.font(FONT_PX * template.text_scale))
+    strip = ai_label_box(template, assets.labels.cover, ai_label_font(template, assets))
     area = np.ones((template.frame.logical_h, template.frame.logical_w), bool)
     for box in (plate, strip):
         area[box["y"]:box["y"] + box["h"], box["x"]:box["x"] + box["w"]] = False
@@ -563,7 +563,7 @@ def test_a_cover_text_with_ai_text_fails_the_build_before_tts(test_channels_dir,
 def test_both_cover_layouts_keep_a_three_line_plate_in_the_safe_zone_and_off_the_ai_line(channel, template_name):
     from studio.build import cover_plate_layout
     from studio.cover_title import cover_plate_box, cover_text_capacity
-    from studio.engine import ai_label_box
+    from studio.engine import ai_label_box, ai_label_font
     from studio.paths import TEMPLATES_DIR
     from studio.safe_zones import common_safe_rect, rect_within, rects_intersect
     from studio.text_render import text_size
@@ -571,7 +571,7 @@ def test_both_cover_layouts_keep_a_three_line_plate_in_the_safe_zone_and_off_the
     template = load_template(TEMPLATES_DIR / template_name)
     assets = load_channel_assets(channel)
     safe = common_safe_rect(channel, template.frame)
-    strip = ai_label_box(template, assets.labels.cover, assets.font(FONT_PX * template.text_scale))
+    strip = ai_label_box(template, assets.labels.cover, ai_label_font(template, assets))
     cfg = template.data["cover"]["layout"]
     max_chars, _rows = cover_text_capacity(cfg["text_rect"], cover_font_px(cfg))
     for layout in ("bottom", "top"):

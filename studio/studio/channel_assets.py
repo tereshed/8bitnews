@@ -17,7 +17,6 @@ from pathlib import Path
 
 from PIL import Image, ImageFont
 
-from .errors import BuildError
 from .paths import channel_dir
 
 
@@ -76,16 +75,11 @@ class AiLabels:
     """The words of the AI line in the channel's language (format.md, 'Текст в
     кадре'; `channels/<id>/labels.json`), and the address of the channel's
     sources page that the last anchor shot's screen shows under the logo
-    (format.md, block 7 'Финал'; optional: None shows the logo only). Optional
-    too: each history series' title, as the lines of the desk caption
-    (`series`: series id -> lines), and how an episode is called (`episode`,
-    "Episodio {episode}"), for an anchor shot without burned-in subtitles."""
+    (format.md, block 7 'Финал'; optional: None shows the logo only)."""
     voice: str
     illustration: str
     text: str
     sources_url: str | None = None
-    series: tuple[tuple[str, tuple[str, ...]], ...] = ()
-    episode: str | None = None
 
     def line(self, illustration: bool) -> str:
         return f"{self.voice} · {self.illustration}" if illustration else self.voice
@@ -99,16 +93,6 @@ class AiLabels:
     def widest(self) -> str:
         """The longest line the channel draws (the font is monospace)."""
         return max((self.line(True), self.cover), key=len)
-
-    def series_caption(self, series: dict) -> list[str]:
-        """The desk caption of an episode (script `series`: {id, episode}): the
-        series' title lines and the episode line. BuildError when labels.json
-        has no title for that series or no episode line."""
-        titles = dict(self.series)
-        if series.get("id") not in titles or not self.episode:
-            raise BuildError(f"labels.json has no desk caption for series {series.get('id')!r} (`series` "
-                             f"{sorted(titles)}, `episode` {self.episode!r})")
-        return [*titles[series["id"]], self.episode.format(episode=series["episode"])]
 
 
 @dataclass(frozen=True)
@@ -130,9 +114,7 @@ def load_ai_labels(channel_id: str) -> AiLabels:
     with open(channel_dir(channel_id) / "labels.json", encoding="utf-8") as f:
         data = json.load(f)
     return AiLabels(voice=data["ai_voice"], illustration=data["ai_illustration"], text=data["ai_text"],
-                    sources_url=(data.get("sources_url") or "").strip() or None,
-                    series=tuple((k, tuple(v)) for k, v in sorted(data.get("series", {}).items())),
-                    episode=data.get("episode"))
+                    sources_url=(data.get("sources_url") or "").strip() or None)
 
 
 def load_channel_logo(channel_id: str) -> Image.Image:

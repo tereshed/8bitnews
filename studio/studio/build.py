@@ -40,7 +40,6 @@ from .channel_assets import ChannelAssets, anchor_ids, load_channel_assets, pick
 from .checks import run_checks
 from .config import audio_settings, image_settings, tts_settings
 from .constants import (
-    FONT_PX,
     FPS,
     MAX_SUBTITLE_CHARS_PER_LINE,
     MAX_SUBTITLE_LINES,
@@ -49,11 +48,11 @@ from .engine import (
     _next_scene_shot,
     active_plates,
     ai_label_box,
-    desk_caption_capacity,
-    desk_caption_lines,
+    ai_label_font,
     draw_ai_label,
     plate_lines,
     plate_max_lines,
+    plate_stack_height,
     render_frame,
     scene_palette,
     scene_transition_duration,
@@ -156,9 +155,18 @@ def _resolve_tts_name(tts_arg: str | None, channel_profile: dict) -> str:
 def check_plate_text(script: dict, template: TemplatePackage) -> None:
     """Raises BuildError if any scene's `on_screen_text` or `source_plate`
     needs more lines than its plate's `max_lines`: plates never cut text
-    (a source date dropped off the end is a wrong attribution)."""
+    (a source date dropped off the end is a wrong attribution). Nor may an
+    anchor shot's plates together be taller than `studio.anchor_plates`
+    holds: there they would cover the anchor or the screen."""
     problems = []
+    anchor_plates = template.data["studio"].get("anchor_plates")
     for scene in script["scenes"]:
+        if anchor_plates and scene["shot"] == "anchor":
+            room = anchor_plates["rect"]["h"]
+            if (need := plate_stack_height(template, scene)) > room:
+                problems.append(f"anchor scene {scene['id']}: on_screen_text and source_plate stacked are {need} px "
+                                f"high, studio.anchor_plates of template {template.id!r} holds {room}: shorten them "
+                                "to a line each, or leave one out")
         for field, plate_name in (("on_screen_text", "scene_title"), ("source_plate", "source_plate")):
             text = scene.get(field)
             if not text:
@@ -174,24 +182,6 @@ def check_plate_text(script: dict, template: TemplatePackage) -> None:
         raise BuildError("scene text does not fit its plate:\n" + "\n".join(f"  - {p}" for p in problems))
 
 
-def check_desk_caption(script: dict, template: TemplatePackage, assets: ChannelAssets,
-                       burn_subtitles: bool) -> list[str] | None:
-    """The desk caption's lines, or None: an episode of a series (script
-    `series`) whose subtitles are not burned in gets its series' title and its
-    episode on the desk of every anchor shot, where a template with
-    `studio.desk_caption` would draw subtitles (labels.json `series`,
-    `episode`). BuildError, before TTS, when labels.json has no caption for
-    the series or it needs more lines than the rect holds."""
-    if burn_subtitles or not script.get("series") or "desk_caption" not in template.data["studio"]:
-        return None
-    lines = assets.labels.series_caption(script["series"])
-    wrapped, room = desk_caption_lines(template, lines), desk_caption_capacity(template)
-    if len(wrapped) > room:
-        raise BuildError(f"the desk caption {wrapped} needs {len(wrapped)} lines, studio.desk_caption of template "
-                         f"{template.id!r} holds {room}: shorten labels.json `series`/`episode`")
-    return lines
-
-
 def cover_plate_layout(text: str, template: TemplatePackage, assets: ChannelAssets,
                        layout: str) -> tuple[dict, list[tuple[str, tuple[int, int]]], ImageFont.FreeTypeFont]:
     """(plate box, title lines with their origins, font) of `cover.text`: wrapped
@@ -199,7 +189,7 @@ def cover_plate_layout(text: str, template: TemplatePackage, assets: ChannelAsse
     ("bottom") or just under the top of the channel's common safe zone ("top")."""
     cover_cfg = template.data["cover"]["layout"]
     font = assets.font(cover_font_px(cover_cfg))
-    ai_strip_top = ai_label_box(template, assets.labels.cover, assets.font(FONT_PX * template.text_scale))["y"]
+    ai_strip_top = ai_label_box(template, assets.labels.cover, ai_label_font(template, assets))["y"]
     box, lines = cover_title_layout(text, cover_cfg["text_rect"], font, layout, ai_strip_top,
                                     common_safe_rect(assets.channel_id, template.frame)["y"], template.frame.logical_w)
     return box, lines, font
@@ -321,7 +311,7 @@ def _render_cover(
     frame = Image.new("RGBA", template.frame.size, (0, 0, 0, 255))
     frame.alpha_composite(picture)
     _draw_cover_title(frame, script["cover"]["text"], template, assets, layout)
-    draw_ai_label(frame, template, assets.labels.cover, assets.font(FONT_PX * template.text_scale))
+    draw_ai_label(frame, template, assets.labels.cover, ai_label_font(template, assets))
     upscale_nearest(frame.convert("RGB")).save(out_path)
     return {"frame": script["cover"]["frame"], "layout": layout, "picture": source}
 
@@ -580,8 +570,10 @@ def build_package(
     assets = load_channel_assets(channel_id, anchor_id)
     # Fail before TTS and rendering, not after them, if plate text, the cover
     # title or the music can't work out.
+    if burn_subtitles and not template.data["subtitles"].get("drawn", True):
+        raise BuildError(f"template {template.id!r} has no room for subtitles in frame (subtitles.drawn false): "
+                         "it serves a channel whose format.subtitles is srt_only")
     check_plate_text(script, template)
-    desk_caption = check_desk_caption(script, template, assets, burn_subtitles)
     cover_cfg = template.data["cover"]["layout"]
     fit_cover_title(script["cover"]["text"], cover_cfg["text_rect"], assets.font(cover_font_px(cover_cfg)))
     if cover_layout not in COVER_LAYOUTS:
@@ -702,8 +694,7 @@ def build_package(
     keyframe_records = []
     for i in range(n_frames):
         t = i / FPS
-        frame = render_frame(script, timeline, template, assets, t, assets_dir, burn_subtitles, serious_look=look,
-                             desk_caption=desk_caption)
+        frame = render_frame(script, timeline, template, assets, t, assets_dir, burn_subtitles, serious_look=look)
         frame.save(frames_dir / f"frame_{i:06d}.png")
         for scene_id, kind in keyframe_targets.get(i, []):
             kf_path = keyframes_dir / f"{scene_id}_{kind}.png"

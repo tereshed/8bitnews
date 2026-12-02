@@ -1,7 +1,7 @@
 {
   "id": "nes-desk-wide",
   "name": "NES Desk Wide",
-  "version": 2,
+  "version": 3,
   "aspect": "16:9",
   "text_scale": 2,
   "license_note": "All PNG assets in assets/ are original placeholder pixel art drawn for this repository (studio/scripts/generate_assets.py, build_nes_desk_wide_assets), in nes-desk's style; their license is in assets/LICENSE.txt (CC0-1.0). No sounds: the series has no 8-bit sounds. No third-party material.",
@@ -22,28 +22,25 @@
       }
     ],
     "anchor": {
-      "x": 8,
-      "y": 18,
+      "x": 24,
+      "y": 38,
       "scale": 1
     },
     "screen": {
-      "x": 185,
-      "y": 10,
-      "w": 208,
-      "h": 117,
+      "x": 166,
+      "y": 14,
+      "w": 288,
+      "h": 162,
       "border_color": "#000000",
       "sources_address": false
     },
-    "desk_caption": {
+    "anchor_plates": {
       "rect": {
-        "x": 24,
-        "y": 142,
-        "w": 432,
-        "h": 84
-      },
-      "color": "#fcfcfc",
-      "outline_color": "#000000",
-      "font_scale": 3
+        "x": 73,
+        "y": 192,
+        "w": 334,
+        "h": 52
+      }
     }
   },
   "palette": {
@@ -77,13 +74,15 @@
   },
   "plates": {
     "ai_label": {
-      "y": 232,
+      "y": 246,
+      "right": 456,
+      "text_scale": 1,
       "text_color": "#bcbcbc",
       "bg_color": "#000000"
     },
     "source_plate": {
       "rect": {
-        "x": 122,
+        "x": 73,
         "y": 14,
         "w": 334,
         "h": 44
@@ -94,7 +93,7 @@
     },
     "scene_title": {
       "rect": {
-        "x": 122,
+        "x": 73,
         "y": 14,
         "w": 334,
         "h": 44
@@ -108,7 +107,7 @@
   "subtitles": {
     "rect": {
       "x": 24,
-      "y": 138,
+      "y": 168,
       "w": 432,
       "h": 88
     },
@@ -119,7 +118,8 @@
       "font_scale": 4,
       "max_lines": 2,
       "max_chars_per_line": 12
-    }
+    },
+    "drawn": false
   },
   "timing": {
     "scene_pause_s": 0.3

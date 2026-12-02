@@ -19,8 +19,15 @@ from . import constants, repo
 from .audio import decode, fit, measure, silences, voice_over_rest_db
 from .channel_assets import load_channel_assets
 from .config import audio_settings, check_settings, max_file_size_bytes, max_keyframe_cell_diff
-from .constants import FONT_PX, FPS
-from .engine import _compose_anchor_sprite, active_plates, ai_label_text, draw_ai_label, scene_transition_duration
+from .constants import FPS
+from .engine import (
+    _compose_anchor_sprite,
+    active_plates,
+    ai_label_font,
+    ai_label_text,
+    draw_ai_label,
+    scene_transition_duration,
+)
 from .errors import TemplateValidationError
 from .frame import SCALE, FrameFormat, burns_subtitles, channel_frame
 from .palette import hex_to_rgb
@@ -359,7 +366,7 @@ def _label_problem(frame: np.ndarray, ctx: "_Context", text: str) -> str | None:
     every pixel of its strip and glyphs, nothing drawn over them (keyframes
     are lossless). Only the line's own pixels are compared."""
     canvas = Image.new("RGBA", ctx.frame.size, (0, 0, 0, 0))
-    draw_ai_label(canvas, ctx.template, text, ctx.assets.font(FONT_PX * ctx.template.text_scale))
+    draw_ai_label(canvas, ctx.template, text, ai_label_font(ctx.template, ctx.assets))
     want = np.asarray(canvas)
     drawn = want[:, :, 3] == 255
     differ = int((frame[drawn] != want[drawn][:, :3]).any(axis=1).sum())
