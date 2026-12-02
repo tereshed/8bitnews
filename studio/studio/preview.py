@@ -23,7 +23,9 @@ def render_preview(template_dir: Path, out_dir: Path) -> dict:
     timeline = builtin_timeline(subtitle_style=template.data["subtitles"]["style"])
 
     n_frames = max(int(round(timeline.duration_s * FPS)), 1)
-    frames = [render_frame(BUILTIN_SCRIPT, timeline, template, assets, i / FPS) for i in range(n_frames)]
+    burn = template.data["subtitles"].get("drawn", True)  # a template with no room for subtitles shows none
+    frames = [render_frame(BUILTIN_SCRIPT, timeline, template, assets, i / FPS, burn_subtitles=burn)
+              for i in range(n_frames)]
 
     frames_dir = out_dir / "frames"
     write_frames_png(frames, frames_dir, template.frame)

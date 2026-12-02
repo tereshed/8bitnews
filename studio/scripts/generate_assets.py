@@ -242,11 +242,13 @@ def build_night_report_assets() -> None:
     sample.save(out / "sample_scene.png")
 
 
-# nes-desk-wide: the same wall and desk in the 480x270 frame (format.aspect 16:9). The anchor stands at the left
-# (studio.anchor y=18: every anchor's face ends above y=108), the screen at the right; the desk's top edge is the
-# line below which the subtitles and the AI line run, so nothing but the desk is under them.
+# nes-desk-wide: the same wall and desk in the 480x270 frame (format.aspect 16:9). The anchor sits at the left
+# behind the desk (studio.anchor y=38: the desk's top edge hides the sprite from its row 146, where the arms part
+# from the body), the screen at the right, both above the desk; on the desk, under them, the anchor shot's plates
+# (studio.anchor_plates, owner 02.12.2026).
 WIDE_W, WIDE_H = 480, 270
-WIDE_DESK_Y = 132
+WIDE_DESK_Y = 184
+WIDE_DESK_EDGE = 6
 WIDE_LICENSE = (
     "background_layer0.png, desk.png, sample_scene.png: original placeholder pixel art drawn for this repository by "
     "studio/scripts/generate_assets.py (build_nes_desk_wide_assets), flat rectangles in NES palette colors computed in "
@@ -264,7 +266,7 @@ def build_nes_desk_wide_assets() -> None:
 
     desk = new_rgba(WIDE_W, WIDE_H)
     rect(desk, 0, WIDE_DESK_Y, WIDE_W, WIDE_H, DESK_DARK)
-    rect(desk, 0, WIDE_DESK_Y, WIDE_W, WIDE_DESK_Y + 12, DESK)
+    rect(desk, 0, WIDE_DESK_Y, WIDE_W, WIDE_DESK_Y + WIDE_DESK_EDGE, DESK)
     desk.save(out / "desk.png")
 
     sample = new_rgba(WIDE_W, WIDE_H)

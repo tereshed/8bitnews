@@ -23,14 +23,13 @@ from .cover_title import (
     cover_text_capacity,
     worst_case_title_lines,
 )
-from .engine import desk_caption_capacity, logo_card
+from .engine import logo_card
 from .errors import TemplateValidationError
 from .frame import FrameFormat, template_frame
 from .palette import channel_palette_set, image_colors_in_palette
 from .palette import contrast_ratio as _contrast_ratio
 from .paths import TEMPLATE_SCHEMA_PATH
 from .safe_zones import common_safe_rect, rect_within, rects_intersect
-from .template_pkg import TemplatePackage
 from .text_render import text_size
 
 _MIN_CONTRAST_RATIO = 4.5  # WCAG AA for normal text, used as a simple readability floor
@@ -124,11 +123,13 @@ def _plate_extents(plates: dict, scale: int = 1) -> dict[str, dict]:
 
 
 def _ai_label_rect(plate: dict, font, widest: str, frame: FrameFormat, scale: int = 1) -> dict:
-    """`widest`: the longest AI line the channel draws (AiLabels.widest)."""
+    """`widest`: the longest AI line the channel draws (AiLabels.widest), in
+    `font` at `scale` (the line's own, `plates.ai_label.text_scale`)."""
     w, _h = text_size(widest, font)
-    # engine.ai_label_box: the strip reaches a plate's padding past the glyphs.
-    return {"x": (frame.logical_w - w) // 2 - _PLATE_PAD_X * scale, "y": plate["y"] - _PLATE_PAD_Y * scale,
-            "w": w + 2 * _PLATE_PAD_X * scale, "h": FONT_PX * scale + 2 * _PLATE_PAD_Y * scale}
+    # engine.ai_label_box: the strip reaches a plate's padding past the glyphs; with `right` it ends there.
+    strip_w = w + 2 * _PLATE_PAD_X * scale
+    x = plate["right"] - strip_w if "right" in plate else (frame.logical_w - w) // 2 - _PLATE_PAD_X * scale
+    return {"x": x, "y": plate["y"] - _PLATE_PAD_Y * scale, "w": strip_w, "h": FONT_PX * scale + 2 * _PLATE_PAD_Y * scale}
 
 
 def _visible_anchor(template_dir: Path, data: dict, anchor: AnchorSprites, frame: FrameFormat) -> Image.Image:
@@ -242,11 +243,13 @@ def validate_template(template_dir: Path, channel_id: str = "8bitnews-us", burne
 
     frame = template_frame(data)
     zones_file = f"channels/{channel_id}/{frame.channel_file('safe_zones')}"
-    scale = data.get("text_scale", 1)  # the plates' and the AI line's font, padding and pitch
+    # A template with no room for subtitles in frame (`subtitles.drawn` false) serves srt_only channels alone.
+    burned_subtitles = burned_subtitles and data.get("subtitles", {}).get("drawn", True)
+    scale = data.get("text_scale", 1)  # the plates' font, padding and pitch; the AI line's unless it has its own
     sub_scale = data.get("subtitles", {}).get("style", {}).get("font_scale", 1)
     if scale < frame.min_text_scale:
         problems.append(f"text_scale {scale}: a {frame.aspect} frame needs at least {frame.min_text_scale} for the "
-                        "plates and the AI line to read on a phone as large as in 9:16")
+                        "plates to read on a phone as large as in 9:16")
     if burned_subtitles and sub_scale < frame.min_subtitle_scale:
         problems.append(f"subtitles.style.font_scale {sub_scale}: a {frame.aspect} frame needs at least "
                         f"{frame.min_subtitle_scale} for the subtitles to read on a phone as large as in 9:16")
@@ -304,7 +307,8 @@ def validate_template(template_dir: Path, channel_id: str = "8bitnews-us", burne
     plates = data.get("plates", {})
     ai_plate = plates["ai_label"]
     widest_ai_label = load_ai_labels(channel_id).widest
-    ai_rect = _ai_label_rect(ai_plate, font, widest_ai_label, frame, scale)
+    ai_scale = ai_plate.get("text_scale", scale)
+    ai_rect = _ai_label_rect(ai_plate, assets.font(FONT_PX * ai_scale), widest_ai_label, frame, ai_scale)
     if not rect_within(ai_rect, safe_rect):
         problems.append(f"plates.ai_label: the line {widest_ai_label!r} at y={ai_plate['y']} ({ai_rect}) is outside "
                         f"the common safe zone {safe_rect} ({zones_file})")
@@ -327,6 +331,35 @@ def validate_template(template_dir: Path, channel_id: str = "8bitnews-us", burne
     for plate_name, reach in extents.items():
         if rects_intersect(reach, ai_rect):
             problems.append(f"plates.{plate_name} can reach {reach} and cover the AI line {ai_rect}")
+    # With `studio.anchor_plates` an anchor shot's plates are there, and the plates' own rects hold only on scene
+    # shots, where there is no anchor: the desk rect is what must clear the anchor and the screen.
+    anchor_plates = data["studio"].get("anchor_plates")
+    if anchor_plates:
+        arect = anchor_plates["rect"]
+        screen = data["studio"]["screen"]
+        b = 2  # engine.SCREEN_BORDER_PX
+        framed = {"x": screen["x"] - b, "y": screen["y"] - b, "w": screen["w"] + 2 * b, "h": screen["h"] + 2 * b}
+        if not rect_within(arect, safe_rect):
+            problems.append(f"studio.anchor_plates.rect {arect} is outside the common safe zone {safe_rect} ({zones_file})")
+        if rects_intersect(arect, ai_rect):
+            problems.append(f"studio.anchor_plates.rect {arect} overlaps the AI line {ai_rect}")
+        if rects_intersect(arect, framed):
+            problems.append(f"studio.anchor_plates.rect {arect} overlaps the screen {framed}: a plate would cover "
+                            "the picture")
+        box = (arect["x"], arect["y"], arect["x"] + arect["w"], arect["y"] + arect["h"])
+        for anchor_id, anchor in anchors.items():
+            if _visible_anchor(template_dir, data, anchor, frame).crop(box).getbbox() is not None:
+                problems.append(f"studio.anchor_plates.rect {arect} covers anchor {anchor_id} where nothing in front "
+                                "hides them")
+        for plate_name in _TEXT_PLATES:
+            plate = plates[plate_name]
+            if arect["w"] < plate["rect"]["w"]:
+                problems.append(f"studio.anchor_plates.rect w={arect['w']} is narrower than plates.{plate_name}.rect "
+                                f"w={plate['rect']['w']}: its lines would not fit")
+            n = plate.get("max_lines", _DEFAULT_PLATE_MAX_LINES)
+            if arect["h"] < (10 * n + 2) * scale:
+                problems.append(f"studio.anchor_plates.rect h={arect['h']} is too low for plates.{plate_name} "
+                                f"alone (max_lines={n}): needs at least {(10 * n + 2) * scale}")
     for plate_name in _TEXT_PLATES:
         plate = plates[plate_name]
         rect = plate["rect"]
@@ -334,14 +367,14 @@ def validate_template(template_dir: Path, channel_id: str = "8bitnews-us", burne
         if reach != rect and not rect_within(reach, safe_rect):
             problems.append(f"plates.{plate_name} under plates.{plate['below']} can reach {reach}, outside the "
                             f"common safe zone {safe_rect}")
-        if reach != rect and (covered := covered_faces(reach)):
+        if reach != rect and not anchor_plates and (covered := covered_faces(reach)):
             problems.append(f"plates.{plate_name} under plates.{plate['below']} can reach {reach} and overlap the "
                             f"face of anchor {covered}")
         if not rect_within(rect, safe_rect):
             problems.append(
                 f"plates.{plate_name}.rect {rect} is outside the common safe zone {safe_rect} ({zones_file})"
             )
-        if covered := covered_faces(rect):
+        if not anchor_plates and (covered := covered_faces(rect)):
             problems.append(
                 f"plates.{plate_name}.rect {rect} overlaps the face of anchor {covered} "
                 f"(channels/{channel_id}/anchors/<id>/manifest.json face_rect, scaled/offset by studio.anchor)"
@@ -390,33 +423,6 @@ def validate_template(template_dir: Path, channel_id: str = "8bitnews-us", burne
             )
         if sub_rect is not None:
             problems.extend(_subtitle_box_problems(sub_rect, sub_style))
-
-    caption = data["studio"].get("desk_caption")
-    if caption is not None:
-        # Drawn on the desk of anchor shots without burned-in subtitles (engine._draw_desk_caption): in the safe
-        # zone, clear of the AI line and of everything of every anchor the desk leaves in view.
-        crect = caption["rect"]
-        if not rect_within(crect, safe_rect):
-            problems.append(f"studio.desk_caption.rect {crect} is outside the common safe zone {safe_rect} ({zones_file})")
-        if rects_intersect(crect, ai_rect):
-            problems.append(f"studio.desk_caption.rect {crect} overlaps the AI line {ai_rect}")
-        box = (crect["x"], crect["y"], crect["x"] + crect["w"], crect["y"] + crect["h"])
-        for anchor_id, anchor in anchors.items():
-            if _visible_anchor(template_dir, data, anchor, frame).crop(box).getbbox() is not None:
-                problems.append(f"studio.desk_caption.rect {crect} covers anchor {anchor_id} where nothing in front "
-                                "hides them")
-        if desk_caption_capacity(TemplatePackage(template_dir, data)) < 1:
-            problems.append(f"studio.desk_caption.rect {crect} is too low for one line at font_scale "
-                            f"{caption.get('font_scale', 1)}")
-        for key in ("color", "outline_color"):
-            if caption.get(key) and caption[key].lower() not in palette_set:
-                problems.append(f"studio.desk_caption.{key}: {caption[key]} is not in the NES palette "
-                                f"(channels/{channel_id}/palette.json)")
-        if caption.get("outline_color"):
-            ratio = _contrast_ratio(_hex_to_rgb(caption["color"]), _hex_to_rgb(caption["outline_color"]))
-            if ratio < _MIN_CONTRAST_RATIO:
-                problems.append(f"studio.desk_caption: contrast ratio {ratio:.2f} between color {caption['color']} "
-                                f"and outline_color {caption['outline_color']} is below {_MIN_CONTRAST_RATIO}")
 
     cover_rect = data.get("cover", {}).get("layout", {}).get("text_rect")
     if cover_rect is not None:

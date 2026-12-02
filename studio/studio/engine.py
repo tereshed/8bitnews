@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import itertools
 import re
-from collections.abc import Sequence
 from functools import lru_cache
 from pathlib import Path
 
@@ -382,9 +381,8 @@ def plate_box(plate_cfg: dict, lines: list[str], font, y: int | None = None) -> 
             "h": len(lines) * (FONT_PX + 2) * s + PLATE_PAD_Y * s}
 
 
-def _draw_plate(frame: Image.Image, plate_cfg: dict, lines: list[str], font, y: int | None = None) -> dict:
-    """Draws the plate (`plate_box`), each line centered in it; returns the box."""
-    box = plate_box(plate_cfg, lines, font, y)
+def _draw_plate(frame: Image.Image, plate_cfg: dict, lines: list[str], font, box: dict) -> dict:
+    """Draws the plate at `box` (`content_plate_boxes`), each line centered in it; returns the box."""
     bg = hex_to_rgb(plate_cfg["bg_color"])
     fg = hex_to_rgb(plate_cfg["text_color"])
     ImageDraw.Draw(frame).rectangle(
@@ -404,9 +402,26 @@ def ai_label_text(plates: set[str], labels: AiLabels) -> str:
     return labels.line("ai_illustration" in plates)
 
 
+def ai_label_scale(template: TemplatePackage) -> int:
+    """The AI line's text scale: `plates.ai_label.text_scale`, else the
+    template's `text_scale` (the plates')."""
+    return int(template.plate("ai_label").get("text_scale", template.text_scale))
+
+
+def ai_label_font(template: TemplatePackage, assets: ChannelAssets):
+    """The font the AI line is drawn in (`ai_label_scale`)."""
+    return assets.font(FONT_PX * ai_label_scale(template))
+
+
 def ai_label_origin(template: TemplatePackage, text: str, font) -> tuple[int, int]:
-    """Top-left of the AI line: centered in the frame at `plates.ai_label.y`."""
-    return (template.frame.logical_w - text_size(text, font)[0]) // 2, template.plate("ai_label")["y"]
+    """Top-left of the AI line at `plates.ai_label.y`: its strip ends at
+    `plates.ai_label.right` when the template gives it (the corner), else
+    the line is centered in the frame."""
+    cfg = template.plate("ai_label")
+    w = text_size(text, font)[0]
+    if "right" in cfg:
+        return cfg["right"] - PLATE_PAD_X * _text_scale(font) - w, cfg["y"]
+    return (template.frame.logical_w - w) // 2, cfg["y"]
 
 
 def ai_label_box(template: TemplatePackage, text: str, font) -> dict:
@@ -494,13 +509,39 @@ def content_plate_boxes(scene: dict, plates: set[str], template: TemplatePackage
         above = out.get(template.plate(name).get("below"))
         y = above[0]["y"] + above[0]["h"] + PLATE_GAP * _text_scale(font) if above else None
         out[name] = (plate_box(template.plate(name), lines, font, y), lines)
+    anchor_plates = template.data["studio"].get("anchor_plates")
+    if scene.get("shot") == "anchor" and anchor_plates and out:
+        out = _plates_into(out, anchor_plates["rect"], plate_stack_height(template, scene))
     return out
+
+
+def _plates_into(boxes: dict[str, tuple[dict, list[str]]], rect: dict, stack_h: int) -> dict[str, tuple[dict, list[str]]]:
+    """The same stack of plates moved into `rect` (`studio.anchor_plates`: on an
+    anchor shot, the desk under the anchor and the screen, so no plate covers
+    either; owner, 02.12.2026): each plate centered across it, and the scene's
+    whole stack (`stack_h`, every plate it has) centered down it, so a title
+    that appears late (`title-appear`) doesn't move the source above it.
+    `studio build` has already refused a stack taller than the rect
+    (build.check_plate_text)."""
+    top = min(box["y"] for box, _ in boxes.values())
+    dy = rect["y"] + (rect["h"] - stack_h) // 2 - top
+    return {name: (dict(box, x=rect["x"] + (rect["w"] - box["w"]) // 2, y=box["y"] + dy), lines)
+            for name, (box, lines) in boxes.items()}
+
+
+def plate_stack_height(template: TemplatePackage, scene: dict) -> int:
+    """How tall the scene's source and title plates are stacked (`content_plate_boxes`)
+    with all their lines: what `studio.anchor_plates` must hold on an anchor shot."""
+    s = template.text_scale
+    heights = [len(plate_lines(template, name, scene[field])) * (FONT_PX + 2) * s + PLATE_PAD_Y * s
+               for name, field in _TEXT_PLATE_FIELDS.items() if (scene.get(field) or "").strip()]
+    return sum(heights) + PLATE_GAP * s * max(0, len(heights) - 1)
 
 
 def _draw_content_plates(frame: Image.Image, scene: dict, plates: set[str], template: TemplatePackage, font) -> None:
     """Source and title plates of the timed frame render (`_render_core`)."""
     for name, (box, lines) in content_plate_boxes(scene, plates, template, font).items():
-        _draw_plate(frame, template.plate(name), lines, font, box["y"])
+        _draw_plate(frame, template.plate(name), lines, font, box)
 
 
 def _select_transition(template: TemplatePackage, scene_index: int) -> dict | None:
@@ -542,7 +583,6 @@ def _render_core(
     font,
     scene_timing: SceneTiming,
     burn_subtitles: bool = True,
-    desk_caption: Sequence[str] | None = None,
 ) -> Image.Image:
     """Renders one scene's content, plates and subtitles (unless
     `burn_subtitles` is off) -- everything `render_frame` needs both for the
@@ -550,8 +590,6 @@ def _render_core(
     transition blends from."""
     scene = _scene_data(script, scene_timing.scene_id)
     frame = _render_scene_pixels(script, scene, scene_timing, template, assets, t_abs, assets_dir, palette, font)
-    if desk_caption and scene["shot"] == "anchor":
-        _draw_desk_caption(frame, template, assets, desk_caption)
 
     plates = active_plates(script, scene_timing, template, t_abs)
     _draw_content_plates(frame, scene, plates, template, font)
@@ -588,41 +626,6 @@ def subtitle_box(template: TemplatePackage, assets: ChannelAssets, text: str) ->
     for i, line in enumerate(lines):
         origins.append((line, (box["x"] + (w - text_size(line, font)[0]) // 2, box["y"] + pad_y + i * step)))
     return box, origins, scale
-
-
-def desk_caption_lines(template: TemplatePackage, lines: Sequence[str]) -> list[str]:
-    """The desk caption's `lines` (labels.json: the series' title and the
-    episode, `AiLabels.series_caption`) word-wrapped to `studio.desk_caption.rect`
-    at its `font_scale`."""
-    cfg = template.data["studio"]["desk_caption"]
-    chars = max(1, cfg["rect"]["w"] // (FONT_PX * cfg.get("font_scale", 1)))
-    return [wrapped for line in lines for wrapped in wrap_words(line.split(), chars)]
-
-
-def desk_caption_capacity(template: TemplatePackage) -> int:
-    """How many lines `studio.desk_caption.rect` holds: glyphs FONT_PX *
-    font_scale tall, 2 * font_scale apart."""
-    cfg = template.data["studio"]["desk_caption"]
-    scale = cfg.get("font_scale", 1)
-    return max(0, (cfg["rect"]["h"] + 2 * scale) // ((FONT_PX + 2) * scale))
-
-
-def _draw_desk_caption(frame: Image.Image, template: TemplatePackage, assets: ChannelAssets, lines: Sequence[str]) -> None:
-    """The desk caption, centered in its rect line by line, in `color` with an
-    `outline_color` 1-px outline, straight on the desk: on an anchor shot of a
-    video without burned-in subtitles it fills their place."""
-    cfg = template.data["studio"]["desk_caption"]
-    scale = cfg.get("font_scale", 1)
-    font = assets.font(FONT_PX * scale)
-    rect = cfg["rect"]
-    wrapped = desk_caption_lines(template, lines)[:desk_caption_capacity(template)]
-    px, gap = FONT_PX * scale, 2 * scale
-    y = rect["y"] + (rect["h"] - (len(wrapped) * px + (len(wrapped) - 1) * gap)) // 2
-    outline = hex_to_rgb(cfg["outline_color"]) if cfg.get("outline_color") else None
-    for line in wrapped:
-        x = rect["x"] + (rect["w"] - text_size(line, font)[0]) // 2
-        draw_text(frame, (x, y), line, font, hex_to_rgb(cfg["color"]), outline=outline)
-        y += px + gap
 
 
 def _draw_subtitle(frame: Image.Image, template: TemplatePackage, assets: ChannelAssets, text: str) -> None:
@@ -687,14 +690,11 @@ def render_frame(
     assets_dir: Path | None = None,
     burn_subtitles: bool = True,
     serious_look: bool = True,
-    desk_caption: Sequence[str] | None = None,
 ) -> Image.Image:
     """`burn_subtitles`: draw the timeline's cues (the channel's `format.subtitles`
     burned_in), or leave them to subtitles.srt alone (srt_only: `frame.burns_subtitles`).
     `serious_look`: in serious mode, mute the studio and the scene pictures (the
-    channel's `format.serious_look`, `frame.serious_look`), or keep their colors.
-    `desk_caption`: lines on the desk of every anchor shot (`desk_caption_lines`;
-    `build` gives them only when no subtitle is burned in there)."""
+    channel's `format.serious_look`, `frame.serious_look`), or keep their colors."""
     scene_timing = timeline.scene_at(t_abs)
     if scene_timing is None:
         return Image.new("RGB", template.frame.size, (0, 0, 0))
@@ -705,11 +705,10 @@ def render_frame(
     # anchor sprite is composited afterwards and is never touched by this
     # (see _render_anchor_shot).
     palette = frame_palette(template, muted, assets.channel_id)
-    font = assets.font(FONT_PX * template.text_scale)  # the plates, the AI line, the sources address
+    font = assets.font(FONT_PX * template.text_scale)  # the plates and the sources address
 
     scene_index = timeline.scenes.index(scene_timing)
-    frame = _render_core(script, template, assets, t_abs, assets_dir, palette, font, scene_timing, burn_subtitles,
-                         desk_caption)
+    frame = _render_core(script, template, assets, t_abs, assets_dir, palette, font, scene_timing, burn_subtitles)
     plates = active_plates(script, scene_timing, template, t_abs)
 
     transition = _select_transition(template, scene_index) if scene_index > 0 else None
@@ -719,12 +718,12 @@ def render_frame(
         prev_timing = timeline.scenes[scene_index - 1]
         prev_t = max(prev_timing.start_s, prev_timing.end_s - 1.0 / (2 * FPS))
         prev_frame = _render_core(script, template, assets, prev_t, assets_dir, palette, font, prev_timing,
-                                  burn_subtitles, desk_caption)
+                                  burn_subtitles)
         frame = _apply_transition(transition["type"], prev_frame, frame, elapsed / duration)
         # mid-transition both scenes are in frame: either one's real person counts
         plates |= active_plates(script, prev_timing, template, prev_t) & {"ai_illustration"}
 
     # The AI line goes on last, outside the transition: it holds still on every frame.
     frame = frame.convert("RGBA")
-    draw_ai_label(frame, template, ai_label_text(plates, assets.labels), font)
+    draw_ai_label(frame, template, ai_label_text(plates, assets.labels), ai_label_font(template, assets))
     return frame.convert("RGB")

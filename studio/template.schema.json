@@ -99,15 +99,12 @@
             }
           }
         },
-        "desk_caption": {
+        "anchor_plates": {
           "type": "object",
-          "description": "Where an episode of a series (script `series`) whose channel burns no subtitles in (format.subtitles srt_only) gets the series' title and the episode (labels.json `series`, `episode`) on the desk of every anchor shot: in their place, so the desk isn't an empty band. Each line is centered in the rect, the block too.",
-          "required": ["rect", "color"],
+          "description": "Where an anchor shot's source and title plates go instead of their own rects: the same stack (`below`), each plate centered across this rect and the stack centered down it. Without it an anchor shot has them where a scene shot does. The rect must clear the anchor, the screen and the AI line (owner, 02.12.2026: no text over the anchor or the picture) and be at least as wide as each plate's rect, which still sets how the text wraps; studio build refuses an anchor shot whose plates stack taller than the rect.",
+          "required": ["rect"],
           "properties": {
-            "rect": { "$ref": "#/$defs/rect" },
-            "color": { "$ref": "#/$defs/hex_color" },
-            "outline_color": { "$ref": "#/$defs/hex_color", "description": "A 1-px outline around the glyphs; none when absent." },
-            "font_scale": { "type": "integer", "minimum": 1, "maximum": 4, "default": 1 }
+            "rect": { "$ref": "#/$defs/rect" }
           }
         }
       }
@@ -142,10 +139,12 @@
       "properties": {
         "ai_label": {
           "type": "object",
-          "description": "One line centered in the frame, on a narrow strip of bg_color: 'AI voice', joined by 'AI illustration' while a real person is in frame; on the cover, 'AI illustration · AI text'.",
+          "description": "One line on a narrow strip of bg_color, centered in the frame or, with `right`, in its corner: 'AI voice', joined by 'AI illustration' while a real person is in frame; on the cover, 'AI illustration · AI text'.",
           "required": ["y", "text_color", "bg_color"],
           "properties": {
             "y": { "type": "integer", "minimum": 0 },
+            "right": { "type": "integer", "minimum": 1, "description": "The strip's right edge: the line ends here, in the corner, instead of centered in the frame." },
+            "text_scale": { "type": "integer", "minimum": 1, "description": "The line's own text scale; the template's `text_scale` (the plates') when absent." },
             "text_color": { "$ref": "#/$defs/hex_color" },
             "bg_color": { "$ref": "#/$defs/hex_color" }
           }
@@ -159,7 +158,8 @@
       "required": ["rect", "style"],
       "properties": {
         "rect": { "$ref": "#/$defs/rect" },
-        "style": { "$ref": "#/$defs/text_style" }
+        "style": { "$ref": "#/$defs/text_style" },
+        "drawn": { "type": "boolean", "default": true, "description": "false: the template has no room for subtitles in frame (nes-desk-wide: the desk holds the anchor shot's plates), only for a channel whose format.subtitles is srt_only; `style` still splits the cues of subtitles.srt, and studio build refuses a channel that burns them in." }
       }
     },
     "motion_presets": {

@@ -22,6 +22,7 @@ from studio.constants import FONT_PX
 from studio.engine import (
     _compose_anchor_sprite,
     ai_label_box,
+    ai_label_font,
     content_plate_boxes,
     render_frame,
     scene_palette,
@@ -137,7 +138,9 @@ def test_the_wide_assets_are_drawn_by_the_generator_and_licensed(wide):
 
 def test_text_is_twice_the_vertical_size(wide):
     """A 16:9 frame is 480 logical pixels across a phone held upright, 9:16 is
-    270: text twice as large reads at least as large (owner, 01.12.2026)."""
+    270: text twice as large reads at least as large (owner, 01.12.2026). Not
+    the AI line: small, in the corner (owner, 02.12.2026: «Voz IA много места
+    занимает и отвлекает»)."""
     desk = load_template(TEMPLATES_DIR / "nes-desk")
     assets = load_channel_assets("8bitnews-es")
     assert wide.text_scale == 2 * desk.text_scale == 2
@@ -148,28 +151,41 @@ def test_text_is_twice_the_vertical_size(wide):
     font = assets.font(FONT_PX * wide.text_scale)
     title, lines = content_plate_boxes(scene, {"scene_title"}, wide, font)["scene_title"]
     assert font.size == 16 and title["h"] == len(lines) * 20 + 4  # every row twice nes-desk's 10 px
-    strip = ai_label_box(wide, assets.labels.line(True), font)
-    assert strip["h"] == 2 * ai_label_box(desk, assets.labels.line(True), assets.font(FONT_PX))["h"]
+    strip = ai_label_box(wide, assets.labels.line(True), ai_label_font(wide, assets))
+    assert strip["h"] == ai_label_box(desk, assets.labels.line(True), assets.font(FONT_PX))["h"]
+    safe = common_safe_rect("8bitnews-es", WIDE)
+    assert strip["x"] + strip["w"] == safe["x"] + safe["w"] and strip["y"] + strip["h"] == safe["y"] + safe["h"]
 
 
-def test_plates_hold_20_characters_a_line_and_never_cover_an_anchor(wide):
-    """The widest the plates get beside the anchor (series/gaza/rules.md takes
-    the limit from here): 20 characters a line, the title and the source 2
-    lines each, and wherever their text reaches, no pixel of any anchor of
-    either channel (not only the face)."""
+def test_plates_hold_20_characters_a_line_and_never_cover_an_anchor_or_the_screen(wide):
+    """The widest the plates get (series/gaza/rules.md takes the limit from
+    here): 20 characters a line, the title and the source 2 lines each. On a
+    scene shot they are centered across the frame; on an anchor shot they sit
+    on the desk (studio.anchor_plates), where no pixel of any anchor of either
+    channel shows and clear of the screen (owner, 02.12.2026: «надписи наезжают
+    на блоки»)."""
     from studio.engine import plate_lines, plate_max_lines
-    from studio.validate import _plate_extents
 
     assert len(plate_lines(wide, "scene_title", "x" * 20)) == 1 and len(plate_lines(wide, "scene_title", "x" * 21)) == 2
     assert plate_lines(wide, "source_plate", "Fuente: ONU, resolución 181") == ["Fuente: ONU,", "resolución 181"]
     assert (plate_max_lines(wide, "scene_title"), plate_max_lines(wide, "source_plate")) == (2, 2)
-    extents = _plate_extents(wide.data["plates"], wide.text_scale)
-    assert max(r["y"] + r["h"] for r in extents.values()) == 106  # the titles' room: the top two fifths, x 122-456
+    font = load_channel_assets("8bitnews-es").font(FONT_PX * wide.text_scale)
+    scene = {"on_screen_text": "La partición de 1947", "source_plate": "Fuente: ONU, resolución 181"}
+    for name, (box, _lines) in content_plate_boxes(dict(scene, shot="scene"), {"scene_title", "source_plate"},
+                                                   wide, font).items():
+        assert abs(2 * box["x"] + box["w"] - WIDE.logical_w) <= 1, name  # centered across the frame
+    desk = wide.data["studio"]["anchor_plates"]["rect"]
+    screen = wide.data["studio"]["screen"]
+    for text in ({"on_screen_text": "x" * 20 + " " + "y" * 20}, {"on_screen_text": "1897", "source_plate": "Fuente: JVL"}):
+        shown = {"scene_title"} | ({"source_plate"} if "source_plate" in text else set())
+        for name, (box, _lines) in content_plate_boxes(dict(text, shot="anchor"), shown, wide, font).items():
+            assert rect_within(box, desk), (text, name)
+            assert abs(2 * box["x"] + box["w"] - WIDE.logical_w) <= 1, name
+            assert box["y"] > screen["y"] + screen["h"] + 2, name  # under the screen and its border
     for channel in ("8bitnews-es", "8bitnews-us"):
         for anchor_id in anchor_ids(channel):
             shown = np.asarray(_visible_anchor(wide.dir, wide.data, load_channel_assets(channel, anchor_id).anchor, WIDE))
-            for name, r in extents.items():
-                assert not shown[r["y"]:r["y"] + r["h"], r["x"]:r["x"] + r["w"]].any(), (channel, anchor_id, name)
+            assert not shown[desk["y"]:desk["y"] + desk["h"], desk["x"]:desk["x"] + desk["w"]].any(), (channel, anchor_id)
 
 
 def test_a_layer_drawn_for_another_frame_is_refused(wide, tmp_path):
@@ -183,9 +199,13 @@ def test_a_layer_drawn_for_another_frame_is_refused(wide, tmp_path):
 
 @pytest.mark.parametrize("edit, problem", [
     (lambda d: d.update(text_scale=1), "text_scale 1: a 16:9 frame needs at least 2"),
-    (lambda d: d["subtitles"]["style"].update(font_scale=2), "subtitles.style.font_scale 2: a 16:9 frame needs at least 4"),
-    (lambda d: d["subtitles"]["rect"].update(y=120), "covers anchor m1 where nothing in front hides them"),
-    (lambda d: d["studio"]["screen"].update(sources_address=True), "studio.screen 208x117"),
+    (lambda d: d["subtitles"].update(drawn=True, style=dict(d["subtitles"]["style"], font_scale=2)),
+     "subtitles.style.font_scale 2: a 16:9 frame needs at least 4"),
+    (lambda d: d["studio"]["anchor_plates"]["rect"].update(y=120), "studio.anchor_plates.rect .* covers anchor m1"),
+    (lambda d: d["studio"]["anchor_plates"]["rect"].update(y=150), "studio.anchor_plates.rect .* overlaps the screen"),
+    (lambda d: d["studio"]["anchor_plates"]["rect"].update(y=200), "studio.anchor_plates.rect .* overlaps the AI line"),
+    (lambda d: d["studio"]["anchor_plates"]["rect"].update(h=40), "studio.anchor_plates.rect h=40 is too low"),
+    (lambda d: d["studio"]["anchor_plates"]["rect"].update(x=80, w=320), "narrower than plates.scene_title.rect"),
     (lambda d: d.update(aspect="4:3"), "schema: aspect"),
 ])
 def test_the_validator_holds_a_wide_template_to_its_frame(wide, tmp_path, edit, problem):
@@ -228,17 +248,42 @@ def test_every_frame_is_480x270(wide):
         assert render_frame(BUILTIN_SCRIPT, timeline, wide, assets, t).size == WIDE.size
 
 
+def test_an_anchor_shots_plate_is_drawn_where_the_desk_rect_puts_it(wide, tmp_path):
+    """The pixels follow `studio.anchor_plates`, not the plate's own rect: on a
+    desk rect that doesn't line up with the plates' rects, the title is drawn
+    centered on the desk rect."""
+    d = tmp_path / "nes-desk-wide"
+    shutil.copytree(wide.dir, d)
+    data = json.loads((d / "template.json").read_text())
+    data["studio"]["anchor_plates"]["rect"].update(x=24, w=400)
+    (d / "template.json").write_text(json.dumps(data))
+    moved = load_template(d)
+    assets = load_channel_assets("8bitnews-es", "m1")
+    timeline = builtin_timeline(subtitle_style=moved.data["subtitles"]["style"])
+    s1 = timeline.scenes[0]
+    t = (s1.start_s + s1.end_s) / 2
+    scene = BUILTIN_SCRIPT["scenes"][0]
+    box, _lines = content_plate_boxes(scene, {"scene_title"}, moved, assets.font(FONT_PX * moved.text_scale))["scene_title"]
+    assert 2 * box["x"] + box["w"] == 2 * 24 + 400  # centered on the desk rect, not on the plate's (x 73, w 334)
+    frame = np.asarray(render_frame(BUILTIN_SCRIPT, timeline, moved, assets, t, burn_subtitles=False))
+    rows = slice(box["y"], box["y"] + box["h"])
+    assert (frame[rows, box["x"]] == (0, 0, 0)).all()  # the plate's black edge columns, both of them, are there
+    assert (frame[rows, box["x"] + box["w"] - 1] == (0, 0, 0)).all()
+    assert (frame[rows, box["x"] - 1] != (0, 0, 0)).any(axis=1).all()  # and the desk just outside them
+    assert (frame[rows, box["x"] + box["w"]] != (0, 0, 0)).any(axis=1).all()
+
+
 @pytest.mark.parametrize("anchor_id", anchor_ids("8bitnews-es"))
 def test_nothing_covers_the_anchor_where_the_desk_leaves_them_in_view(wide, anchor_id):
-    """Every anchor pixel in view on an anchor shot with its title and a
-    subtitle up is the sprite's: the subtitles and the plates stay off the
-    anchor, not only off the face."""
+    """Every anchor pixel in view on an anchor shot with its title up is the
+    sprite's: the plates stay off the anchor, not only off the face. (The
+    template draws no subtitles: `subtitles.drawn` false.)"""
     assets = load_channel_assets("8bitnews-es", anchor_id)
     timeline = builtin_timeline(subtitle_style=wide.data["subtitles"]["style"])
     s1 = timeline.scenes[0]
     cue = s1.subtitles[0]
     t = (cue.start_s + cue.end_s) / 2
-    frame = np.asarray(render_frame(BUILTIN_SCRIPT, timeline, wide, assets, t))
+    frame = np.asarray(render_frame(BUILTIN_SCRIPT, timeline, wide, assets, t, burn_subtitles=False))
     sprite = _compose_anchor_sprite(assets, "normal", "closed" if assets.anchor.is_blinking(t) else "open",
                                     assets.anchor.mouth_level_for_volume(s1.volume_at(t)))
     cfg = wide.data["studio"]["anchor"]
@@ -247,8 +292,6 @@ def test_nothing_covers_the_anchor_where_the_desk_leaves_them_in_view(wide, anch
     shown = (np.asarray(_visible_anchor(wide.dir, wide.data, assets.anchor, WIDE)) == 255) & (want[:, :, 3] == 255)
     assert shown.sum() > 5000
     assert (frame[shown] == want[shown][:, :3]).all()
-    box = subtitle_box(wide, assets, cue.text)[0]
-    assert box["y"] >= max(np.nonzero(shown)[0]) + 1  # the subtitle plate is under everything of the anchor in view
 
 
 def test_a_long_word_drops_the_subtitle_one_step_not_to_the_smallest_font():
@@ -378,15 +421,26 @@ def test_srt_only_draws_no_subtitles_but_writes_the_srt(wide_package, wide):
 
 def test_srt_only_needs_no_room_for_subtitles_in_the_template(wide, tmp_path):
     """For a channel that burns none in, the rules on where the subtitles are
-    drawn don't stop the build: here a subtitle rect over the anchor."""
+    drawn don't stop the build: here a subtitle rect over the anchor. The
+    series template has no room for them at all (its desk holds the anchor
+    shot's plates) and says so, `subtitles.drawn` false."""
+    assert wide.data["subtitles"]["drawn"] is False
+    validate_template(wide.dir, "8bitnews-es")  # the rules on drawn subtitles don't apply to it
     d = tmp_path / "nes-desk-wide"
     shutil.copytree(wide.dir, d)
     data = json.loads((d / "template.json").read_text())
     data["subtitles"]["rect"].update(y=40)
+    data["subtitles"]["drawn"] = True
     (d / "template.json").write_text(json.dumps(data))
     validate_template(d, "8bitnews-es", burned_subtitles=False)
     with pytest.raises(TemplateValidationError, match="covers anchor"):
         validate_template(d, "8bitnews-es")
+
+
+def test_a_channel_that_burns_subtitles_in_cannot_use_a_template_without_room_for_them(tmp_path):
+    with pytest.raises(BuildError, match=r"template 'nes-desk-wide' has no room for subtitles in frame"):
+        build_package(SHORT, "8bitnews-es", tmp_path / "out", tts_name="stub",
+                      channels_dir=_wide_channels(tmp_path, subtitles="burned_in"))
 
 
 @pytest.mark.parametrize("mode, burns", [("burned_in", True), ("srt_only", False), (None, True)])
@@ -457,7 +511,7 @@ def test_a_16x9_picture_fills_the_wide_cover_uncropped(wide_package, wide):
     got = np.asarray(Image.open(out / "cover.png").convert("RGB"))[::SCALE, ::SCALE]
     area = np.ones(WIDE.size[::-1], bool)
     for box in (cover_plate_layout(script["cover"]["text"], wide, assets, package["cover"]["layout"])[0],
-                ai_label_box(wide, assets.labels.cover, assets.font(FONT_PX * wide.text_scale))):
+                ai_label_box(wide, assets.labels.cover, ai_label_font(wide, assets))):
         area[box["y"]:box["y"] + box["h"], box["x"]:box["x"] + box["w"]] = False
     assert (got[area] == want[area]).all()
 

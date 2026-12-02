@@ -79,7 +79,9 @@ shown, kept separate from pixel drawing so it is unit-testable
 - **The AI line** (`plates.ai_label`, owner 29.10: "не в лоб", at the
   bottom; 04.11: on a strip, because the outlined line got lost over busy
   pictures) — one small grey line on a narrow black strip, centered at
-  the template's `y` under the subtitles, on every frame: "AI voice", or
+  the template's `y` under the subtitles (or, with `plates.ai_label.right`,
+  in the bottom right corner, at its own `text_scale`: nes-desk-wide, owner
+  02.12.2026), on every frame: "AI voice", or
   "AI voice · AI illustration" while `ai_illustration` is active
   (`engine.ai_label_text`). It is there from the first frame to the last,
   which covers both the start and the "regular intervals" of the AI Act
@@ -783,12 +785,18 @@ of the channel's frame.
 nes-desk's studio in the wide frame: the same plain wall and desk
 (`scripts/generate_assets.py nes-desk-wide` draws them; license in
 `assets/LICENSE.txt`, CC0-1.0 like the transition sounds), the anchor on the
-left (any anchor: they share the 120×160 canvas, `studio.anchor` x 8, y 18), a
-16:9 screen on the right (208×117: a scene picture fits it uncropped), the
-source and title plates over the right two thirds of the top (x 122–456, down
-to y 106 at most: no pixel of any anchor of either channel is there), the
-subtitles over the desk under the anchor when the channel burns them in, else
-the desk caption (below), the AI line below them. No
+left behind the desk (any anchor: they share the 120×160 canvas, `studio.anchor`
+x 24, y 38; the desk's top edge, y 184, hides the sprite from its row 146, where
+the arms part from the body), a 16:9 screen on the right (288×162, x 166–454,
+y 14–176: a scene picture fits it uncropped), equal margins of about 20 px
+between the safe zone's edges, the anchor and the screen. Owner, 02.12.2026,
+after episode 1: the layout was not symmetric, the desk caption was too much
+text with too much empty room around it, the plates covered the screen, and the
+AI line took too much room. So: on a scene shot the source and title plates are
+centered across the top (x 73–407, down to y 106 at most); on an anchor shot
+they go on the desk under the anchor and the screen (`studio.anchor_plates`,
+below); the AI line is in the bottom right corner at 8 px (`plates.ai_label`
+`right: 456`, `text_scale: 1`). No
 transition sounds (the series has no 8-bit sounds). The last anchor shot's
 screen shows the logo without the sources address (`studio.screen.sources_address:
 false`): an episode is built outside hub, its sources are listed in its
@@ -796,7 +804,7 @@ description, not on the channel's sources page.
 
 **Text twice as large.** A 16:9 frame is 480 logical pixels across a phone
 held upright, 9:16 is 270: to read at least as large, text is drawn at twice
-the 9:16 size. `text_scale: 2` draws the plates, the AI line and the sources
+the 9:16 size. `text_scale: 2` draws the plates and the sources
 address in the 16-px font (padding, line pitch and gaps double too), the
 subtitles are
 `font_scale` 4 (32 px, 12 characters a line, 2 lines, like 9:16's 12 at 16
@@ -806,19 +814,24 @@ subtitle `font_scale` 4 (`FrameFormat.min_text_scale`, `min_subtitle_scale`).
 A cue with a word longer than its line now drops one scale at a time, the line
 as wide (16:9: 3, 16 characters; then 2, 24; then 1), not straight to the
 8-px font; at 9:16's scale 2 that is scale 1, 24 characters, as before.
+The AI line is the exception: `plates.ai_label.text_scale` 1, the 9:16 size,
+in the corner (owner, 02.12.2026: «Voz IA много места занимает и отвлекает»);
+`min_text_scale` holds only the plates.
 
 **Plate text in nes-desk-wide: 20 characters a line, the title (`on_screen_text`)
 2 lines, the source (`source_plate`) 2 lines** — not 9:16's 23 and 3 lines
-(format.md): at the 16-px font 23 characters need 380 px, and the plates would
-reach over the anchor beside them. The series' rules take this limit; text that
+(format.md): at the 16-px font 23 characters need 380 px, wider than the desk's
+plate rect (334 px) and the plates' rects. The series' rules take this limit; text that
 doesn't fit stops the build before TTS (`build.check_plate_text`), as in 9:16.
 
 **Subtitles off the anchor.** `studio template validate` now also refuses a
 `subtitles.rect` over any pixel of any active anchor that the layers in front
-(the desk) leave in view (`validate._visible_anchor`), not only over the face:
-in nes-desk-wide the desk's top edge (y 132) is above the subtitle rect (y
-138), so everything of the anchor in view is above every subtitle. Both 9:16
-templates already pass it. Every PNG layer of `studio.layers` must also fit the
+(the desk) leave in view (`validate._visible_anchor`), not only over the face.
+Both 9:16 templates pass it. nes-desk-wide has no room for subtitles in frame
+at all (its desk holds the anchor shot's plates) and says so with
+`subtitles.drawn: false`: validate leaves out the rules on drawn subtitles for
+it, and `studio build` refuses it for a channel that burns them in, before
+anything is made; its `subtitles.style` still cuts the cues of subtitles.srt. Every PNG layer of `studio.layers` must also fit the
 template's frame at its place: a 270×480 layer in a 16:9 template is an error.
 
 **Safe zones and the picture style are the frame's own files**:
@@ -832,7 +845,7 @@ names them; a channel without them fails with the file's path.
 
 **Pictures in 16:9.** With `--images openrouter` a 16:9 template asks for
 every scene picture (and a custom cover) in 16:9 and for the screen behind
-the anchor in the screen's shape (208×117 is 16:9 too); the vision check is
+the anchor in the screen's shape (288×162 is 16:9 too); the vision check is
 the same. A reply turned the other way (a 9:16 picture for 16:9) is
 unusable and drawn again (`scene_images._near_aspect`); only a 16:9 request
 does that: a 9:16 scene takes any picture and center-crops it, as before. Gemini
@@ -849,20 +862,22 @@ rules on where and how large subtitles are drawn. `burned_in` (both news
 channels; also a profile without the field) is unchanged; any other value
 stops the build before anything is made (`frame.burns_subtitles`).
 
-**The desk caption** (coordinator, 01.12.2026, after the pilot build of
-episode 1): without burned-in subtitles the desk of an anchor shot would be an
-empty band. An episode of a series (script `series: {id, episode}`) on such a
-channel gets the series' title and the episode there, in the template's
-`studio.desk_caption` (nes-desk-wide: x 24–456, y 142–226, the 24-px font,
-white with a black outline, each line centered): the title's lines from the
-channel's `labels.json` `series.<id>` and the episode line from its `episode`
-("Episodio {episode}"), so «Gaza, historia / de un conflicto / Episodio 1».
-Scene shots have no caption: their picture fills the frame. A script whose
-series has no title in `labels.json`, or a caption longer than the rect holds
-(3 lines of 18 characters in nes-desk-wide), stops the build before TTS
-(`build.check_desk_caption`); `template validate` keeps the rect in the safe
-zone, off the AI line and off every anchor pixel in view. A channel that burns
-subtitles in, or a script that isn't an episode, gets no caption.
+**The anchor shot's plates on the desk** (owner, 02.12.2026). A template
+with `studio.anchor_plates` puts an anchor shot's source and title plates in
+that rect instead of their own: the same stack (the source above the title),
+each plate centered across the rect and the stack centered down it
+(`engine.content_plate_boxes`). In nes-desk-wide that is the desk under the
+anchor and the screen, x 73–407, y 192–244: a 2-line title, or a line of source
+and a line of title. Text still wraps by the plates' own rects (20 characters
+a line), so a scene's text reads the same on either shot. An anchor shot whose
+plates stack taller than the rect stops the build before TTS
+(`build.check_plate_text`); `template validate` keeps the rect in the safe zone,
+off the AI line, off the screen and its border, off every anchor pixel in view,
+at least as wide as each plate's rect and tall enough for each plate alone at
+its `max_lines`. With the rect, the plates' own rects hold only on scene shots,
+where there is no anchor, so they are not checked against the anchor's face.
+The desk carries nothing else: the series' title and the episode it used to
+show (the desk caption, 01.12.2026) were too much text (owner, 02.12.2026).
 
 **Serious mode keeps its colors** where the channel says `format.serious_look:
 false` (the series: every epoch has its own visual set, in each scene's
@@ -887,8 +902,8 @@ up): `series/gaza/channels/8bitnews-es/channel.yaml` with `format.aspect:
 "16:9"`, `templates: [nes-desk-wide]`, `default_template: nes-desk-wide`,
 `subtitles: srt_only`, `serious_look: false` and the episode's `duration_s`
 (300–600). The directory under it is named after the channel id, so the studio
-side of the channel (`studio/channels/8bitnews-es/`: anchors, font, labels
-with the desk caption, the 16:9 safe zones and style) is found:
+side of the channel (`studio/channels/8bitnews-es/`: anchors, font, labels,
+the 16:9 safe zones and style) is found:
 
 ```sh
 STUDIO_IMAGE_BUDGET_USD=6 STUDIO_OPENROUTER_API_KEY=... \
