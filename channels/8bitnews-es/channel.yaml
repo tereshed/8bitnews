@@ -15,8 +15,9 @@ platforms:
 
 schedule:
   # Запуски конвейера в PolyMaths (cron в timezone канала). Один запуск = один ролик.
-  # 2 ролика в день (утро и день по Мадриду): не перегружают новый канал и не каннибализируют тесты в ленте Shorts.
-  runs: ["0 9 * * *", "0 15 * * *"]
+  # Владелец 14.12.2026: производство ES новостей остановлено, расписания PolyMaths 8bitnews/8bitnews-es/{1,2} отключены.
+  # Вернуть: runs: ["0 9 * * *", "0 15 * * *"] и применить newsroom/automation.py schedules --apply.
+  runs: []
   # Слоты публикации (локальное время канала), по одному на ролик. hub берёт первый свободный не раньше чем через
   # 45 минут после одобрения: 14:00 (обеденный пик) и 21:00 (вечерний пик соцсетей в Испании).
   publish_slots: ["14:00", "21:00"]
@@ -24,8 +25,8 @@ schedule:
   publish_blackout: ["2026-11-28", "2026-11-29"]
 
 moderation:
-  # Владелец 09.11.2026: подтверждать каждый ролик не нужно, готовый сразу встаёт в расписание (docs/automation.md).
-  approval_required: false
+  # Владелец 14.12.2026: автопубликация остановлена вместе с выпуском ES новостей (было false).
+  approval_required: true
 
 editorial:
   tone: calm, neutral, analytical; serious mode for deaths, violence and disasters (format.md)
